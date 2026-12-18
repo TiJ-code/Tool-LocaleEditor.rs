@@ -5,16 +5,60 @@ use rfd::FileDialog;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::localization::LocalizationDocument;
+use crate::search::{filter_rows, LocalizationFilter};
 
 slint::include_modules!();
 
 pub fn run() -> Result<(), slint::PlatformError> {
-    let window: MainWindow = MainWindow::new()?;
-    let document: Rc<RefCell<LocalizationDocument>> = Rc::new(std::cell::RefCell::new(LocalizationDocument::new()));
+    let window = MainWindow::new()?;
+    let document = Rc::new(RefCell::new(LocalizationDocument::new()));
+
+    let refresh_table = {
+        let window_weak = window.as_weak();
+        let document = Rc::clone(&document);
+
+        Rc::new(move |query: String, missing_only: bool| {
+            let rows = {
+                let document = document.borrow();
+                let Some(data) = document.data() else {
+                    return;
+                };
+
+                let filter = if missing_only {
+                    LocalizationFilter::Missing
+                } else {
+                    LocalizationFilter::All
+                };
+
+                filter_rows(data, &query, filter)
+                    .into_iter()
+                    .map(|row| {
+                        let values = VecModel::from(
+                            row.values
+                                .iter()
+                                .map(SharedString::from)
+                                .collect::<Vec<_>>(),
+                        );
+
+                        TranslationRow {
+                            key: SharedString::from(&row.key),
+                            values: ModelRc::new(values),
+                        }
+                    })
+                    .collect::<Vec<_>>()
+            };
+
+            let window = window_weak
+                .upgrade()
+                .expect("main window was closed before refreshing the table");
+            window.set_translation_rows(ModelRc::new(VecModel::from(rows)));
+        })
+    };
 
     {
         let window_weak = window.as_weak();
         let document = Rc::clone(&document);
+        let refresh_table = Rc::clone(&refresh_table);
 
         window.on_open_csv(move || {
             let Some(path) = FileDialog::new()
@@ -47,30 +91,17 @@ pub fn run() -> Result<(), slint::PlatformError> {
                             .collect::<Vec<_>>(),
                     );
 
-                    let translation_rows = data
-                        .rows
-                        .iter()
-                        .map(|row| {
-                            let values = VecModel::from(
-                                row.values
-                                    .iter()
-                                    .map(SharedString::from)
-                                    .collect::<Vec<_>>(),
-                            );
-
-                            TranslationRow {
-                                key: SharedString::from(&row.key),
-                                values: ModelRc::new(values),
-                            }
-                        })
-                        .collect::<Vec<_>>();
-
                     window.set_locale_headers(ModelRc::new(locale_headers));
-                    window.set_translation_rows(ModelRc::new(VecModel::from(translation_rows)));
                     window.set_status_message(SharedString::from(format!(
                         "Loaded {}",
                         path.display()
                     )));
+
+                    drop(document);
+                    refresh_table(
+                        window.get_search_query().to_string(),
+                        window.get_show_missing_only(),
+                    );
                 }
                 Err(error) => {
                     window.set_status_message(SharedString::from(format!(
@@ -81,5 +112,27 @@ pub fn run() -> Result<(), slint::PlatformError> {
         });
     }
 
-    return window.run();
+    {
+        let refresh_table = Rc::clone(&refresh_table);
+        let window_weak = window.as_weak();
+        window.on_search_changed(move |query| {
+            let window = window_weak
+                .upgrade()
+                .expect("main window was closed before searching");
+            refresh_table(query.to_string(), window.get_show_missing_only());
+        });
+    }
+
+    {
+        let refresh_table = Rc::clone(&refresh_table);
+        let window_weak = window.as_weak();
+        window.on_missing_filter_changed(move |missing_only| {
+            let window = window_weak
+                .upgrade()
+                .expect("main window was closed before changing the filter");
+            refresh_table(window.get_search_query().to_string(), missing_only);
+        });
+    }
+
+    window.run()
 }
