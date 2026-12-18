@@ -2,7 +2,7 @@ use std::error::Error;
 use std::fs;
 use std::fs::File;
 use std::path::Path;
-use csv::{Reader, StringRecord};
+use csv::Reader;
 
 pub type CsvRow = Vec<String>;
 

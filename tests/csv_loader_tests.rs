@@ -35,6 +35,32 @@ fn loads_headers_and_rows() {
 }
 
 #[test]
+fn loads_semicolon_separated_csv() {
+    let path = temporary_csv_path("semicolon");
+
+    fs::write(
+        &path,
+        "key;en_GB;dk_DK\nhello;Hello;Hej\nbye;Goodbye;Hej hej\n",
+    )
+        .expect("failed to write test CSV");
+
+    let result = load_csv_file(&path).expect("failed to load test CSV");
+
+    assert_eq!(
+        result,
+        LocalizationCsv {
+            headers: vec!["key".to_owned(), "en_GB".to_owned(), "dk_DK".to_owned()],
+            rows: vec![
+                vec!["hello".to_owned(), "Hello".to_owned(), "Hej".to_owned()],
+                vec!["bye".to_owned(), "Goodbye".to_owned(), "Hej hej".to_owned()]
+            ],
+        }
+    );
+
+    fs::remove_file(path).expect("failed to remove test CSV");
+}
+
+#[test]
 fn returns_error_for_empty_file() {
     let path = temporary_csv_path("empty");
 
