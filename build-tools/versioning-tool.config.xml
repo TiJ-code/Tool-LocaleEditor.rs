@@ -15,12 +15,8 @@
         </phase>
     </phases>
     <rules>
-        <rule id="cargo" root="Cargo.toml">
+        <rule name="cargo" root="Cargo.toml">
             <filename regex="^Cargo\.toml$"/>
-            <version regex="(?m)^\s*version\s*=\s*&quot;([^&quot;]+)&quot;"/>
-        </rule>
-        <rule id="cargo-child">
-            <filename regex="*Cargo\.toml$"/>
             <version regex="(?m)^\s*version\s*=\s*&quot;([^&quot;]+)&quot;"/>
         </rule>
     </rules>

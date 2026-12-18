@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <config version="1">
-    <archive hierarchy="major,numeric-version" append-numeric-version-directory="false"/>
+    <archive hierarchy="major" append-numeric-version-directory="true"/>
     <options>
         <option name="path.dir.patches" value="build-tools/changelogs/patches"/>
         <option name="path.dir.patches.cumulated" value="build-tools/changelogs/cumulated"/>

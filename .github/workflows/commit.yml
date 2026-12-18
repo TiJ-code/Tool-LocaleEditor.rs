@@ -36,7 +36,7 @@ jobs:
       - name: Bump
         working-directory: ${{ inputs.tool }}
         run: |
-          "$RUNNER_TEMP/toolbox-binaries/VersioningTool" versioning_config.xml \
+          "$RUNNER_TEMP/toolbox-binaries/VersioningTool" build-tools/versioning-tool.config.xml \
             --bump ${{ inputs.bump }}
 
       - name: Commit

@@ -4,12 +4,89 @@ on:
   workflow_dispatch:
 
 jobs:
+  prepare:
+    name: Prepare release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.numeric_version }}
+
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch tools
+        uses: ./.github/actions/fetch-tools
+
+      - name: Release version bump
+        run: |
+          "$RUNNER_TEMP/toolbox-binaries/VersioningTool" \
+            build-tools/versioning-tool.config.xml --release
+
+      - name: Get version
+        id: version
+        shell: bash
+        run: |
+          CONFIG=build-tools/versioning-tool.config.xml
+          TOOL_VERSION="$RUNNER_TEMP/toolbox-binaries/VersioningTool"
+          VERSION=$("$TOOL_VERSION" "$CONFIG" --string numeric-version)
+          PHASE=$("$TOOL_VERSION" "$CONFIG" --string phase)
+          echo "numeric_version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "phase=$PHASE" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Determine previous release tag
+        id: previous_tag
+        shell: bash
+        run: |
+          TAG=$(git tag --list 'v*' --sort=-version:refname | head -n 1)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Generate changelog patch
+        run: |
+          "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" \
+            --cumulate build-tools/changelog-tool.config.xml
+
+      - name: Generate changelog
+        run: |
+          "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" \
+            --markdown build-tools/changelog-tool.config.xml \
+            --phase="${{ steps.version.outputs.phase }}" \
+            --numeric-version="${{ steps.version.outputs.numeric_version }}"
+
+      - name: Archive changelog
+        run: |
+          "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" \
+            --archive build-tools/changelog-tool.config.xml \
+            --phase="${{ steps.version.outputs.phase }}" \
+            --numeric-version="${{ steps.version.outputs.numeric_version }}"
+
+      - name: Commit and tag release
+        shell: bash
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          CHANGELOG_FILE=$("$RUNNER_TEMP/toolbox-binaries/ChangelogTool" \
+            --path changelog build-tools/changelog-tool.config.xml)
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add Cargo.toml Cargo.lock "$CHANGELOG_FILE"
+          git commit -m "[ACTION] Release $TAG"
+          git tag "$TAG"
+          git push origin HEAD:main "$TAG"
+
   build:
     name: Build (${{ matrix.name }})
+    needs: prepare
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
-
     strategy:
       fail-fast: false
       matrix:
@@ -24,24 +101,27 @@ jobs:
             archive: Tool-LocaleEditor-windows-x86_64.zip
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
       - name: Install Linux dependencies
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y \
-            libfontconfig1-dev \
-            libx11-dev \
-            libxcb1-dev \
-            libxkbcommon-dev \
-            libwayland-dev
+            libfontconfig1-dev libx11-dev libxcb1-dev \
+            libxkbcommon-dev libwayland-dev
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
+
+      - name: Sync Lockfile
+        run: cargo generate-lockfile
 
       - name: Build release binary
         run: cargo build --release --locked
@@ -51,7 +131,7 @@ jobs:
         run: |
           mkdir -p dist
           cp target/release/Tool-LocaleEditor_rs "${{ matrix.binary }}"
-          cp "${{ matrix.binary }}" "dist/${{ matrix.binary }}"
+          cp "${{ matrix.binary }}" dist/
           tar -czf "${{ matrix.archive }}" -C dist "${{ matrix.binary }}"
 
       - name: Package Windows binary
@@ -60,29 +140,32 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item target/release/Tool-LocaleEditor_rs.exe "${{ matrix.binary }}"
-          Copy-Item "${{ matrix.binary }}" "dist/${{ matrix.binary }}"
+          Copy-Item "${{ matrix.binary }}" dist/
           Compress-Archive -Path "dist/${{ matrix.binary }}" -DestinationPath "${{ matrix.archive }}"
 
-      - name: Upload release artifact
+      - name: Upload release files
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.archive }}
+          name: ${{ matrix.name }}
           path: |
-            ${{ matrix.archive }}
             ${{ matrix.binary }}
+            ${{ matrix.archive }}
           if-no-files-found: error
+          retention-days: 1
 
   release:
     name: Publish GitHub release
-    needs: build
+    needs: [prepare, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.tag }}
 
-      - name: Download release artifacts
+      - name: Fetch release files
         uses: actions/download-artifact@v4
         with:
           path: dist
@@ -93,16 +176,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[0].version')
-          TAG="v$VERSION"
-          PRERELEASE=false
+          VERSION="${{ needs.prepare.outputs.version }}"
+          ARGS=(
+            "v$VERSION"
+            dist/*
+            --repo "$GITHUB_REPOSITORY"
+            --title "Tool-LocaleEditor v$VERSION"
+            --generate-notes
+          )
 
           if [[ "$VERSION" == 0.* ]]; then
-            PRERELEASE=true
+            ARGS+=(--prerelease)
           fi
 
-          gh release create "$TAG" dist/* \
-            --repo "$GITHUB_REPOSITORY" \
-            --title "Tool-LocaleEditor $TAG" \
-            --generate-notes \
-            $([[ "$PRERELEASE" == true ]] && echo "--prerelease")
+          if [[ -f build-tools/changelogs/CHANGELOG.md ]]; then
+            ARGS+=(--notes-file build-tools/changelogs/CHANGELOG.md)
+          fi
+
+          gh release create "${ARGS[@]}"

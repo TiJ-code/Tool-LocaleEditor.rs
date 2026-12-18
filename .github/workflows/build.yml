@@ -37,5 +37,8 @@ jobs:
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@v2
 
+      - name: Synchronize lockfile
+        run: cargo generate-lockfile
+
       - name: Build
         run: cargo build --release --locked
