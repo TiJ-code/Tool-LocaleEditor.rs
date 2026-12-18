@@ -30,6 +30,7 @@ export component MainWindow inherits Window {
     in-out property <string> result-count: "";
     in-out property <bool> has-results: true;
     in-out property <string> filter-status: "";
+    in-out property <bool> loading: false;
 
     VerticalLayout {
         padding: 20px;
@@ -43,7 +44,8 @@ export component MainWindow inherits Window {
             }
 
             Button {
-                text: "Open CSV";
+                text: root.loading ? "Loading..." : "Open CSV";
+                enabled: !root.loading;
                 clicked => {
                     root.open-csv();
                 }
