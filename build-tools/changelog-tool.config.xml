@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <config version="1">
     <archive hierarchy="major,numeric-version" append-numeric-version-directory="false"/>
+    <options>
+        <option name="path.dir.patches" value="build-tools/changelogs/patches"/>
+        <option name="path.dir.patches.cumulated" value="build-tools/changelogs/cumulated"/>
+        <option name="path.dir.archive" value="build-tools/changelogs/archive"/>
+        <option name="path.changelog" value="build-tools/changelogs/CHANGELOG.md"/>
+    </options>
     <categories>
         <category name="add">added</category>
         <category name="ref">refactored</category>
