@@ -1,32 +1,107 @@
-import { Button } from "std-widgets.slint";
+import { Button, ScrollView } from "std-widgets.slint";
+
+struct TranslationRow {
+    key: string,
+    values: [string]
+}
+
 export component MainWindow inherits Window {
     title: "Locale Editor";
-    min-width: 400px;
-    min-height: 300px;
+    min-width: 700px;
+    min-height: 400px;
 
     callback open-csv();
-    
+
     in-out property <string> status-message: "No CSV file loaded";
-    
+    in-out property <[string]> locale-headers: [];
+    in-out property <[TranslationRow]> translation-rows: [];
+
     VerticalLayout {
         padding: 20px;
         spacing: 16px;
-        
-        Text {
-            text: "Locale Editor";
-            font-size: 24px;       
-        }
-        
-        Button {
-            text: "Open CSV";
-            clicked => {
-                root.open-csv();
+
+        HorizontalLayout {
+            Text {
+                text: "Locale Editor";
+                font-size: 24px;
+            }
+
+            Button {
+                text: "Open CSV";
+                clicked => {
+                    root.open-csv();
+                }
             }
         }
-        
+
         Text {
             text: root.status-message;
             wrap: word-wrap;
+        }
+
+        ScrollView {
+            horizontal-scrollbar-policy: ScrollBarPolicy.as-needed;
+            vertical-scrollbar-policy: ScrollBarPolicy.always-on;
+
+            VerticalLayout {
+                spacing: 1px;
+
+                HorizontalLayout {
+                    height: 32px;
+                    spacing: 1px;
+
+                    Rectangle {
+                        width: 220px;
+                        background: #e5e7eb;
+
+                        Text {
+                            text: "Key";
+                            x: 8px;
+                            vertical-alignment: center;
+                            font-weight: 700;
+                        }
+                    }
+
+                    for locale in root.locale-headers : Rectangle {
+                        width: 220px;
+                        background: #e5e7eb;
+
+                        Text {
+                            text: locale;
+                            x: 8px;
+                            vertical-alignment: center;
+                            font-weight: 700;
+                        }
+                    }
+                }
+
+                for row in root.translation-rows : HorizontalLayout {
+                    height: 32px;
+                    spacing: 1px;
+
+                    Rectangle {
+                        width: 220px;
+                        background: #f3f4f6;
+
+                        Text {
+                            text: row.key;
+                            x: 8px;
+                            vertical-alignment: center;
+                        }
+                    }
+
+                    for value in row.values : Rectangle {
+                        width: 220px;
+                        background: value == "" ? #fef3c7 : #ffffff;
+
+                        Text {
+                            text: value;
+                            x: 8px;
+                            vertical-alignment: center;
+                        }
+                    }
+                }
+            }
         }
     }
 }
