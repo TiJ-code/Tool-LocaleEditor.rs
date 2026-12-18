@@ -1,4 +1,4 @@
-import { Button, ScrollView } from "std-widgets.slint";
+import { Button, ScrollView, LineEdit, CheckBox } from "std-widgets.slint";
 
 struct TranslationRow {
     key: string,
@@ -11,10 +11,14 @@ export component MainWindow inherits Window {
     min-height: 400px;
 
     callback open-csv();
+    callback search-changed(string);
+    callback missing-filter-changed(bool);
 
     in-out property <string> status-message: "No CSV file loaded";
     in-out property <[string]> locale-headers: [];
     in-out property <[TranslationRow]> translation-rows: [];
+    in-out property <string> search-query: "";
+    in-out property <bool> show-missing-only: false;
 
     VerticalLayout {
         padding: 20px;
@@ -37,6 +41,27 @@ export component MainWindow inherits Window {
         Text {
             text: root.status-message;
             wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            height: 36px;
+
+            LineEdit {
+                placeholder-text: "Search keys and translations";
+                text <=> root.search-query;
+                edited(text) => {
+                    root.search-changed(text)
+                }
+            }
+
+            CheckBox {
+                text: "Missing only";
+                checked <=> root.show-missing-only;
+                toggled => {
+                    root.missing-filter-changed(self.checked);
+                }
+            }
         }
 
         ScrollView {
