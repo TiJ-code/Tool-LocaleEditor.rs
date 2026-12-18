@@ -3,12 +3,18 @@
     <topic name="default">
         <component ref="app">
             <category name="add">
-                <entry>CSV localisation files can now be loaded for inspection</entry>
+                <entry>support for loading CSV localisation files for inspection</entry>
             </category>
         </component>
         <component ref="formats">
             <category name="add">
                 <entry>initial CSV loading</entry>
+                <entry>preserved locale identifiers from CSV headers</entry>
+                <entry>separated CSV headers from translation rows</entry>
+                <entry>validation for empty CSV files</entry>
+            </category>
+            <category name="upd">
+                <entry>CSV loading to report empty files as errors</entry>
             </category>
         </component>
     </topic>
