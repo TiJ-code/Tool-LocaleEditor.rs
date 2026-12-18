@@ -12,9 +12,9 @@
                 <entry>preserved locale identifiers from CSV headers</entry>
                 <entry>separated CSV headers from translation rows</entry>
                 <entry>validation for empty CSV files</entry>
-            </category>
-            <category name="upd">
-                <entry>CSV loading to report empty files as errors</entry>
+                <entry>CSV delimiter detection and explicit semicolon support</entry>
+                <entry>typed localization document loading</entry>
+                <entry>native CSV file selection and read-only translation table display</entry>
             </category>
         </component>
     </topic>
