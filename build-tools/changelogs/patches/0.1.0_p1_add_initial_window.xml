@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component id="app">
+            <category name="add">
+                <entry>application launcher</entry>
+            </category>
+        </component>
+        <component id="ui">
+            <category name="add">
+                <entry>first UI text to display</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
