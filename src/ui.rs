@@ -27,6 +27,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
                     window.set_result_count(SharedString::from(""));
                     window.set_has_results(true);
+                    window.set_filter_status(SharedString::from(""));
                     return;
                 };
 
@@ -61,6 +62,18 @@ pub fn run() -> Result<(), slint::PlatformError> {
 
             let has_results = !rows.is_empty();
 
+            let mut filter_status: Vec<String> = Vec::new();
+
+            if !query.trim().is_empty() {
+                filter_status.push(format!("Search: \"{}\"", query.trim()))
+            }
+
+            if missing_only {
+                filter_status.push("Missing translations only".to_owned());
+            }
+
+            let filter_status: String = filter_status.join(" | ");
+
             let window = window_weak
                 .upgrade()
                 .expect("main window was closed before refreshing the table");
@@ -68,6 +81,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
             window.set_translation_rows(ModelRc::new(VecModel::from(rows)));
             window.set_result_count(SharedString::from(result_count));
             window.set_has_results(has_results);
+            window.set_filter_status(SharedString::from(filter_status));
         })
     };
 
