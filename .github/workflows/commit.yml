@@ -1,0 +1,49 @@
+name: commit.yml
+on:
+  workflow_dispatch:
+    inputs:
+      tool:
+        description: Which tool?
+        required: true
+        type: choice
+        options:
+          - changelog-tool
+          - versioning-tool
+      bump:
+        description: Bump
+        required: true
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+
+jobs:
+  commit:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Fetch tools
+        uses: ./.github/actions/fetch-tools
+
+      - name: Bump
+        working-directory: ${{ inputs.tool }}
+        run: |
+          "$RUNNER_TEMP/toolbox-binaries/VersioningTool" versioning_config.xml \
+            --bump ${{ inputs.bump }}
+
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          
+          git add "${{ inputs.tool }}"
+          git commit -m "[ACTION] prepare next '${{ inputs.tool }}' development iteration"
+          git push origin ${{ github.ref_name }}
