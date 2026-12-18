@@ -121,7 +121,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Sync Lockfile
-        run: cargo generate-lockfile
+        uses: ./.github/actions/sync-lock
 
       - name: Build release binary
         run: cargo build --release --locked

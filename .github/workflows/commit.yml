@@ -31,6 +31,9 @@ jobs:
           "$RUNNER_TEMP/toolbox-binaries/VersioningTool" build-tools/versioning-tool.config.xml \
             --bump ${{ inputs.bump }}
 
+      - name: Sync Lockfile
+        uses: ./.github/actions/sync-lock
+
       - name: Commit
         run: |
           git config user.name "github-actions[bot]"

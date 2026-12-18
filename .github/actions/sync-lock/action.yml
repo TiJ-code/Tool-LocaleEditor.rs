@@ -1,0 +1,16 @@
+name: Synchronize Cargo.lock
+description: Fetches rust tools and generates lockfile again
+
+runs:
+  using: composite
+
+  steps:
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+
+    - name: Cache Rust dependencies
+      uses: Swatinem/rust-cache@v2
+
+    - name: Sync Lockfile
+      shell: bash
+      run: cargo generate-lockfile
