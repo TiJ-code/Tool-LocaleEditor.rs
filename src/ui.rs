@@ -91,16 +91,18 @@ pub fn run() -> Result<(), slint::PlatformError> {
         let refresh_table = Rc::clone(&refresh_table);
 
         window.on_open_csv(move || {
+            let window = window_weak
+                .upgrade()
+                .expect("main window was closed before opening a CSV file");
+            window.set_loading(true);
+
             let Some(path) = FileDialog::new()
                 .add_filter("CSV files", &["csv"])
                 .pick_file()
             else {
+                window.set_loading(false);
                 return;
             };
-
-            let window = window_weak
-                .upgrade()
-                .expect("main window was closed before opening a CSV file");
 
             let load_result = {
                 let mut document = document.borrow_mut();
@@ -139,6 +141,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
                     )));
                 }
             }
+
+            window.set_loading(false);
         });
     }
 
