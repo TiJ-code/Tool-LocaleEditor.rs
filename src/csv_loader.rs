@@ -23,8 +23,15 @@ impl CsvDelimiter {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct LocalizationCsv {
-    pub headers: Vec<String>,
-    pub rows: Vec<CsvRow>,
+    pub key_header: String,
+    pub locale_headers: Vec<String>,
+    pub rows: Vec<LocalizationRow>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LocalizationRow {
+    pub key: String,
+    pub values: Vec<String>
 }
 
 pub fn load_csv_file(path: impl AsRef<Path>) -> Result<LocalizationCsv, Box<dyn Error>> {
@@ -53,22 +60,37 @@ pub fn load_csv_file_with_delimiter(
 
     let mut records = reader.records();
 
-    let headers = records
+    let headers: Vec<String> = records
         .next()
         .transpose()?
         .ok_or("CSV file is empty")?
         .iter()
         .map(|value| value.to_owned())
         .collect();
-
-    let mut rows: Vec<CsvRow> = Vec::new();
+    
+    if headers.len() < 2 {
+        return Err("CSV file must contain a key column and at least one locale column".into());
+    }
+    
+    let key_header = headers[0].clone();
+    let locale_headers = headers[1..].to_vec();
+    let mut rows: Vec<LocalizationRow> = Vec::new();
 
     for result in records {
         let record = result?;
-        rows.push(record.iter().map(str::to_owned).collect());
+        let values: Vec<String> = record.iter().map(|value| value.to_owned()).collect();
+        
+        if values.len() != headers.len() {
+            return Err("CSV row has a different number of columns than the header".into());
+        }
+        
+        rows.push(LocalizationRow {
+            key: values[0].clone(),
+            values: values[1..].to_vec()
+        });
     }
 
-    return Ok(LocalizationCsv { headers, rows });
+    return Ok(LocalizationCsv { key_header, locale_headers, rows });
 }
 
 fn detect_delimiter(contents: &str) -> CsvDelimiter {
