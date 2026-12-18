@@ -6,6 +6,21 @@ use csv::Reader;
 
 pub type CsvRow = Vec<String>;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CsvDelimiter {
+    Comma,
+    Semicolon
+}
+
+impl CsvDelimiter {
+    fn as_byte(self) -> u8 {
+        return match self {
+            Self::Comma => b',',
+            Self::Semicolon => b';'
+        };
+    }
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub struct LocalizationCsv {
     pub headers: Vec<String>,
@@ -13,6 +28,13 @@ pub struct LocalizationCsv {
 }
 
 pub fn load_csv_file(path: impl AsRef<Path>) -> Result<LocalizationCsv, Box<dyn Error>> {
+    return load_csv_file_with_delimiter(path, None);
+}
+
+pub fn load_csv_file_with_delimiter(
+    path: impl AsRef<Path>,
+    delimiter: Option<CsvDelimiter>
+) -> Result<LocalizationCsv, Box<dyn Error>> {
     let path = path.as_ref();
     let contents = fs::read_to_string(path)?;
 
@@ -20,7 +42,9 @@ pub fn load_csv_file(path: impl AsRef<Path>) -> Result<LocalizationCsv, Box<dyn 
         return Err("CSV file is empty".into());
     }
 
-    let delimiter = detect_delimiter(&contents);
+    let delimiter = delimiter
+        .unwrap_or_else(|| detect_delimiter(&contents))
+        .as_byte();
 
     let mut reader: Reader<File> = csv::ReaderBuilder::new()
         .has_headers(false)
@@ -47,12 +71,12 @@ pub fn load_csv_file(path: impl AsRef<Path>) -> Result<LocalizationCsv, Box<dyn 
     return Ok(LocalizationCsv { headers, rows });
 }
 
-fn detect_delimiter(contents: &str) -> u8 {
+fn detect_delimiter(contents: &str) -> CsvDelimiter {
     let first_line = contents.lines().next().unwrap_or_default();
 
     return if first_line.matches(';').count() > first_line.matches(',').count() {
-        b';'
+        CsvDelimiter::Semicolon
     } else {
-        b','
+        CsvDelimiter::Comma
     }
 }
