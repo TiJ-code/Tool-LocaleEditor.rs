@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<patch version="1">
+<changelog version="1">
     <topic name="default">
         <component ref="app">
             <category name="add">
                 <entry>support for loading CSV localisation files for inspection</entry>
+                <entry>search and filtering of loaded localisation entries</entry>
+            </category>
+        </component>
+        <component ref="quality">
+            <category name="add">
+                <entry>case-insensitive key and translation search</entry>
+                <entry>filtering for entries with missing translations</entry>
             </category>
         </component>
         <component ref="formats">
@@ -17,5 +24,13 @@
                 <entry>native CSV file selection and read-only translation table display</entry>
             </category>
         </component>
+        <component ref="ui">
+            <category name="add">
+                <entry>search field and missing-translation filter control</entry>
+            </category>
+            <category name="upd">
+                <entry>translation table to refresh when search or filtering changes</entry>
+            </category>
+        </component>
     </topic>
-</patch>
+</changelog>
