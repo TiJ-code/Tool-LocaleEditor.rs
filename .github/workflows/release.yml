@@ -126,6 +126,10 @@ jobs:
       - name: Build release binary
         run: cargo build --release --locked
 
+      - name: Strip Linux binary
+        if: runner.os == 'Linux'
+        run: strip --strip-all target/release/Tool-LocaleEditor_rs
+
       - name: Package Linux binary
         if: runner.os == 'Linux'
         run: |
