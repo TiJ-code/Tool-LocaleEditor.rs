@@ -29,6 +29,7 @@ export component MainWindow inherits Window {
     in-out property <bool> show-missing-only: false;
     in-out property <string> result-count: "";
     in-out property <bool> has-results: true;
+    in-out property <string> filter-status: "";
 
     VerticalLayout {
         padding: 20px;
@@ -88,6 +89,12 @@ export component MainWindow inherits Window {
                 horizontal-alignment: center;
                 visible: root.has-results == false;
             }
+        }
+
+        Text {
+            text: root.filter-status;
+            color: root.seconcary-text;
+            visible: root.filter-status != "";
         }
 
         ScrollView {
