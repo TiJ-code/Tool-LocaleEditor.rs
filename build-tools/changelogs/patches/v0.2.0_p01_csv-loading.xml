@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="app">
+            <category name="add">
+                <entry>CSV localisation files can now be loaded for inspection</entry>
+            </category>
+        </component>
+        <component ref="formats">
+            <category name="add">
+                <entry>initial CSV loading</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
