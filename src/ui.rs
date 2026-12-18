@@ -1,7 +1,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
+
 use rfd::FileDialog;
-use slint::SharedString;
+use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+
 use crate::localization::LocalizationDocument;
 
 slint::include_modules!();
@@ -26,8 +28,45 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 .upgrade()
                 .expect("main window was closed before opening a CSV file");
 
-            match document.borrow_mut().load(&path) {
+            let load_result = {
+                let mut document = document.borrow_mut();
+                document.load(&path)
+            };
+
+            match load_result {
                 Ok(()) => {
+                    let document = document.borrow();
+                    let data = document
+                        .data()
+                        .expect("loaded document is missing parsed data");
+
+                    let locale_headers = VecModel::from(
+                        data.locale_headers
+                            .iter()
+                            .map(SharedString::from)
+                            .collect::<Vec<_>>(),
+                    );
+
+                    let translation_rows = data
+                        .rows
+                        .iter()
+                        .map(|row| {
+                            let values = VecModel::from(
+                                row.values
+                                    .iter()
+                                    .map(SharedString::from)
+                                    .collect::<Vec<_>>(),
+                            );
+
+                            TranslationRow {
+                                key: SharedString::from(&row.key),
+                                values: ModelRc::new(values),
+                            }
+                        })
+                        .collect::<Vec<_>>();
+
+                    window.set_locale_headers(ModelRc::new(locale_headers));
+                    window.set_translation_rows(ModelRc::new(VecModel::from(translation_rows)));
                     window.set_status_message(SharedString::from(format!(
                         "Loaded {}",
                         path.display()
