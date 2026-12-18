@@ -52,12 +52,15 @@ export component MainWindow inherits Window {
 
                     Rectangle {
                         width: 220px;
+                        height: 32px;
                         background: #e5e7eb;
 
                         Text {
                             text: "Key";
                             x: 8px;
+                            width: parent.width - 16px;
                             vertical-alignment: center;
+                            wrap: word-wrap;
                             font-weight: 700;
                         }
                     }
@@ -69,35 +72,43 @@ export component MainWindow inherits Window {
                         Text {
                             text: locale;
                             x: 8px;
+                            width: parent.width - 16px;
                             vertical-alignment: center;
+                            wrap: word-wrap;
                             font-weight: 700;
                         }
                     }
                 }
 
                 for row in root.translation-rows : HorizontalLayout {
-                    height: 32px;
+                    min-height: 32px;
                     spacing: 1px;
 
                     Rectangle {
                         width: 220px;
+                        min-height: 32px;
                         background: #f3f4f6;
 
                         Text {
                             text: row.key;
                             x: 8px;
+                            width: parent.width - 16px;
                             vertical-alignment: center;
+                            wrap: word-wrap;
                         }
                     }
 
                     for value in row.values : Rectangle {
                         width: 220px;
+                        min-height: 32px;
                         background: value == "" ? #fef3c7 : #ffffff;
 
                         Text {
                             text: value;
                             x: 8px;
+                            width: parent.width - 16px;
                             vertical-alignment: center;
+                            wrap: word-wrap;
                         }
                     }
                 }
