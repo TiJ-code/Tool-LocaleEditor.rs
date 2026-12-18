@@ -28,6 +28,7 @@ export component MainWindow inherits Window {
     in-out property <string> search-query: "";
     in-out property <bool> show-missing-only: false;
     in-out property <string> result-count: "";
+    in-out property <bool> has-results: true;
 
     VerticalLayout {
         padding: 20px;
@@ -75,9 +76,18 @@ export component MainWindow inherits Window {
             }
         }
 
-        Text {
-            text: root.result-count;
-            color: root.seconcary-text;
+        HorizontalLayout {
+            Text {
+                text: root.result-count;
+                color: root.seconcary-text;
+            }
+
+            Text {
+                text: root.has-results ? "" : "No translation entries match the current search or filter.";
+                color: root.seconcary-text;
+                horizontal-alignment: center;
+                visible: root.has-results == false;
+            }
         }
 
         ScrollView {
