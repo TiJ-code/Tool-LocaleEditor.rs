@@ -1,4 +1,5 @@
 use std::error::Error;
+use std::fs;
 use std::fs::File;
 use std::path::Path;
 use csv::{Reader, StringRecord};
@@ -12,8 +13,18 @@ pub struct LocalizationCsv {
 }
 
 pub fn load_csv_file(path: impl AsRef<Path>) -> Result<LocalizationCsv, Box<dyn Error>> {
+    let path = path.as_ref();
+    let contents = fs::read_to_string(path)?;
+
+    if contents.trim().is_empty() {
+        return Err("CSV file is empty".into());
+    }
+
+    let delimiter = detect_delimiter(&contents);
+
     let mut reader: Reader<File> = csv::ReaderBuilder::new()
         .has_headers(false)
+        .delimiter(delimiter)
         .from_path(path)?;
 
     let mut records = reader.records();
@@ -34,4 +45,14 @@ pub fn load_csv_file(path: impl AsRef<Path>) -> Result<LocalizationCsv, Box<dyn 
     }
 
     return Ok(LocalizationCsv { headers, rows });
+}
+
+fn detect_delimiter(contents: &str) -> u8 {
+    let first_line = contents.lines().next().unwrap_or_default();
+
+    return if first_line.matches(';').count() > first_line.matches(',').count() {
+        b';'
+    } else {
+        b','
+    }
 }
