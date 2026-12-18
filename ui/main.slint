@@ -6,9 +6,17 @@ struct TranslationRow {
 }
 
 export component MainWindow inherits Window {
+    property <color> window-background: #181818;
+    property <color> panel-background: #242424;
+    property <color> border-color: #3a3a3a;
+    property <color> primary-text: #f0f0f0;
+    property <color> seconcary-text: #a8a8a8;
+    property <color> missing-background: #5a3d20;
+
     title: "Locale Editor";
     min-width: 700px;
     min-height: 400px;
+    background: root.window-background;
 
     callback open-csv();
     callback search-changed(string);
@@ -28,6 +36,7 @@ export component MainWindow inherits Window {
         HorizontalLayout {
             Text {
                 text: "Locale Editor";
+                color: root.primary-text;
                 font-size: 24px;
             }
 
@@ -41,6 +50,7 @@ export component MainWindow inherits Window {
 
         Text {
             text: root.status-message;
+            color: root.seconcary-text;
             wrap: word-wrap;
         }
 
@@ -64,10 +74,10 @@ export component MainWindow inherits Window {
                 }
             }
         }
-        
+
         Text {
             text: root.result-count;
-            color: #6b7280;
+            color: root.seconcary-text;
         }
 
         ScrollView {
@@ -84,7 +94,9 @@ export component MainWindow inherits Window {
                     Rectangle {
                         width: 220px;
                         height: 32px;
-                        background: #e5e7eb;
+                        background: root.panel-background;
+                        border-color: root.border-color;
+                        border-width: 1px;
 
                         Text {
                             text: "Key";
@@ -93,12 +105,15 @@ export component MainWindow inherits Window {
                             vertical-alignment: center;
                             wrap: word-wrap;
                             font-weight: 700;
+                            color: root.primary-text;
                         }
                     }
 
                     for locale in root.locale-headers : Rectangle {
                         width: 220px;
-                        background: #e5e7eb;
+                        background: root.panel-background;
+                        border-color: root.border-color;
+                        border-width: 1px;
 
                         Text {
                             text: locale;
@@ -107,6 +122,7 @@ export component MainWindow inherits Window {
                             vertical-alignment: center;
                             wrap: word-wrap;
                             font-weight: 700;
+                            color: root.primary-text;
                         }
                     }
                 }
@@ -118,7 +134,10 @@ export component MainWindow inherits Window {
                     Rectangle {
                         width: 220px;
                         min-height: 32px;
-                        background: #f3f4f6;
+                        max-height: 100px;
+                        background: root.panel-background;
+                        border-color: root.border-color;
+                        border-width: 1px;
 
                         Text {
                             text: row.key;
@@ -126,13 +145,15 @@ export component MainWindow inherits Window {
                             width: parent.width - 16px;
                             vertical-alignment: center;
                             wrap: word-wrap;
+                            color: root.primary-text;
                         }
                     }
 
                     for value in row.values : Rectangle {
                         width: 220px;
                         min-height: 32px;
-                        background: value == "" ? #fef3c7 : #ffffff;
+                        max-height: 100px;
+                        background: value == "" ? root.missing-background : root.panel-background;
 
                         Text {
                             text: value;
@@ -140,6 +161,7 @@ export component MainWindow inherits Window {
                             width: parent.width - 16px;
                             vertical-alignment: center;
                             wrap: word-wrap;
+                            color: root.primary-text;
                         }
                     }
                 }
