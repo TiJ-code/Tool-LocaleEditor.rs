@@ -2,6 +2,10 @@
 name = "Tool-LocaleEditor_rs"
 version = "0.1.0-SNAPSHOT"
 edition = "2024"
+build = "build.rs"
+
+[lib]
+name = "locale_editor"
 
 [dependencies]
 slint = "1.19.1"
