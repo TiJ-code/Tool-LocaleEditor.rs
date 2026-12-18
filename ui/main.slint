@@ -1,13 +1,32 @@
+import { Button } from "std-widgets.slint";
 export component MainWindow inherits Window {
     title: "Locale Editor";
     min-width: 400px;
     min-height: 300px;
 
-    Text {
-        text: "Locale Editor";
-        width: parent.width;
-        height: parent.height;
-        horizontal-alignment: TextHorizontalAlignment.center;
-        vertical-alignment: center;
+    callback open-csv();
+    
+    in-out property <string> status-message: "No CSV file loaded";
+    
+    VerticalLayout {
+        padding: 20px;
+        spacing: 16px;
+        
+        Text {
+            text: "Locale Editor";
+            font-size: 24px;       
+        }
+        
+        Button {
+            text: "Open CSV";
+            clicked => {
+                root.open-csv();
+            }
+        }
+        
+        Text {
+            text: root.status-message;
+            wrap: word-wrap;
+        }
     }
 }
