@@ -26,6 +26,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
                         .expect("main window was closed before clearing the result count");
 
                     window.set_result_count(SharedString::from(""));
+                    window.set_has_results(true);
                     return;
                 };
 
@@ -58,12 +59,15 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 count => format!("{} translation entries", count),
             };
 
+            let has_results = !rows.is_empty();
+
             let window = window_weak
                 .upgrade()
                 .expect("main window was closed before refreshing the table");
 
             window.set_translation_rows(ModelRc::new(VecModel::from(rows)));
             window.set_result_count(SharedString::from(result_count));
+            window.set_has_results(has_results);
         })
     };
 
