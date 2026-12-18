@@ -21,6 +21,11 @@ pub fn run() -> Result<(), slint::PlatformError> {
             let rows = {
                 let document = document.borrow();
                 let Some(data) = document.data() else {
+                    let window = window_weak
+                        .upgrade()
+                        .expect("main window was closed before clearing the result count");
+
+                    window.set_result_count(SharedString::from(""));
                     return;
                 };
 
@@ -48,10 +53,17 @@ pub fn run() -> Result<(), slint::PlatformError> {
                     .collect::<Vec<_>>()
             };
 
+            let result_count = match rows.len() {
+                1 => "1 translation entry".to_owned(),
+                count => format!("{} translation entries", count),
+            };
+
             let window = window_weak
                 .upgrade()
                 .expect("main window was closed before refreshing the table");
+
             window.set_translation_rows(ModelRc::new(VecModel::from(rows)));
+            window.set_result_count(SharedString::from(result_count));
         })
     };
 
