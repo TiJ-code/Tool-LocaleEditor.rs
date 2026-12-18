@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config version="1">
+    <archive hierarchy="major,numeric-version" append-numeric-version-directory="false"/>
+    <categories>
+        <category name="add">added</category>
+        <category name="ref">refactored</category>
+        <category name="fix">fixed</category>
+        <category name="rem">removed</category>
+        <category name="upd">updated</category>
+    </categories>
+    <components>
+        <component id="app" name="Application"/>
+        <component id="ui" name="UI"/>
+        <component id="core" name="Core"/>
+        <component id="formats" name="Format Adapters"/>
+        <component id="storage" name="Project Storage"/>
+        <component id="quality" name="Search and Validation"/>
+        <component id="config" name="Settings and Configuration"/>
+    </components>
+    <topics>
+        <topic name="default">
+            <component-ref ref="app"/>
+            <component-ref ref="ui"/>
+            <component-ref ref="core"/>
+            <component-ref ref="formats"/>
+            <component-ref ref="storage"/>
+            <component-ref ref="quality"/>
+            <component-ref ref="config"/>
+        </topic>
+    </topics>
+    <breaking.changes>
+        <entry>major</entry>
+        <entry>minor</entry>
+        <entry>trivial</entry>
+    </breaking.changes>
+</config>

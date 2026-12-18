@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component id="app">
+            <category name="add">
+                <entry>something</entry>
+            </category>
+            <category name="ref">
+                <entry>something</entry>
+            </category>
+            <category name="fix">
+                <entry>something</entry>
+            </category>
+            <category name="rem">
+                <entry>something</entry>
+            </category>
+            <category name="upd">
+                <entry>something</entry>
+                <breaking severity="trivial">
+                    <entry>Banana</entry>
+                </breaking>
+            </category>
+        </component>
+        <component id="ui"></component>
+        <component id="core"></component>
+        <component id="formats"></component>
+        <component id="storage"></component>
+        <component id="quality"></component>
+        <component id="config"></component>
+    </topic>
+</patch>

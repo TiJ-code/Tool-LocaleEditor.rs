@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<config version="1">
+    <phases initialId="default">
+        <phase id="default">
+            <name>Default</name>
+            <next/>
+            <formats>
+                <format type="display">
+                    <text>{#numeric-version}[ {!#snapshot}]</text>
+                </format>
+                <format type="file">
+                    <text>{#numeric-version}[-{!#snapshot}]</text>
+                </format>
+            </formats>
+        </phase>
+    </phases>
+    <rules>
+        <rule id="cargo" root="Cargo.toml">
+            <filename regex="^Cargo\.toml$"/>
+            <version regex="(?m)^\s*version\s*=\s*&quot;([^&quot;]+)&quot;"/>
+        </rule>
+        <rule id="cargo-child">
+            <filename regex="*Cargo\.toml$"/>
+            <version regex="(?m)^\s*version\s*=\s*&quot;([^&quot;]+)&quot;"/>
+        </rule>
+    </rules>
+</config>
