@@ -40,6 +40,12 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 filter_rows(data, &query, filter)
                     .into_iter()
                     .map(|row| {
+                        let row_index = data
+                            .rows
+                            .iter()
+                            .position(|candidate| std::ptr::eq(candidate, row))
+                            .expect("filtered row should belong to the document");
+
                         let values = VecModel::from(
                             row.values
                                 .iter()
@@ -48,6 +54,7 @@ pub fn run() -> Result<(), slint::PlatformError> {
                         );
 
                         TranslationRow {
+                            row_index: row_index as i32,
                             key: SharedString::from(&row.key),
                             values: ModelRc::new(values),
                         }
@@ -235,6 +242,38 @@ pub fn run() -> Result<(), slint::PlatformError> {
                 .upgrade()
                 .expect("main window was closed before changing the filter");
             refresh_table(window.get_search_query().to_string(), missing_only);
+        });
+    }
+
+    {
+        let refresh_table = Rc::clone(&refresh_table);
+        let window_weak = window.as_weak();
+        let document = Rc::clone(&document);
+
+        window.on_translation_changed(move |row_index, locale_index, value| {
+            let window = window_weak
+                .upgrade()
+                .expect("main window was closed before editing a translation");
+
+            let update_result = {
+                let mut document = document.borrow_mut();
+                document.update_value(
+                    row_index as usize,
+                    locale_index as usize,
+                    value.to_string(),
+                )
+            };
+
+            match update_result {
+                Ok(()) => {
+                    window.set_is_document_dirty(true);
+                }
+                Err(error) => {
+                    window.set_status_message(SharedString::from(format!(
+                        "Could not update translation: {error}"
+                    )));
+                }
+            }
         });
     }
 

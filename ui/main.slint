@@ -1,6 +1,7 @@
 import { Button, ScrollView, LineEdit, CheckBox } from "std-widgets.slint";
 
 struct TranslationRow {
+    row-index: int,
     key: string,
     values: [string]
 }
@@ -23,6 +24,7 @@ export component MainWindow inherits Window {
     callback missing-filter-changed(bool);
     callback save-csv();
     callback save-csv-as();
+    callback translation-changed(int, int, string);
 
     in-out property <string> status-message: "No CSV file loaded";
     in-out property <[string]> locale-headers: [];
@@ -184,19 +186,21 @@ export component MainWindow inherits Window {
                         }
                     }
 
-                    for value in row.values : Rectangle {
+                    for value[locale-index] in row.values : Rectangle {
                         width: 220px;
                         min-height: 32px;
                         max-height: 100px;
                         background: value == "" ? root.missing-background : root.panel-background;
 
-                        Text {
+                        LineEdit {
                             text: value;
-                            x: 8px;
-                            width: parent.width - 16px;
-                            vertical-alignment: center;
-                            wrap: word-wrap;
-                            color: root.primary-text;
+                            width: parent.width;
+                            height: parent.height;
+                            placeholder-text: "Missing translation";
+
+                            edited(text) => {
+                                root.translation-changed(row.row-index, locale-index, text);
+                            }
                         }
                     }
                 }
