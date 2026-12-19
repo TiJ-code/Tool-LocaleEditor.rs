@@ -115,6 +115,9 @@ pub fn run() -> Result<(), slint::PlatformError> {
             let has_unsaved_changes = document.borrow().is_dirty();
 
             if has_unsaved_changes && !confirm_discard_changes() {
+                window.set_status_message(SharedString::from(
+                    "Open cancelled because unsaved changes were kept"
+                ));
                 return;
             }
 
