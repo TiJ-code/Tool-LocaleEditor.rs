@@ -263,7 +263,6 @@ pub fn run() -> Result<(), slint::PlatformError> {
     }
 
     {
-        let refresh_table = Rc::clone(&refresh_table);
         let window_weak = window.as_weak();
         let document = Rc::clone(&document);
 
