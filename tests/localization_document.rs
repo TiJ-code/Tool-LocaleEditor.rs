@@ -105,3 +105,41 @@ fn saves_and_reloads_edited_values() {
 
     fs::remove_file(input_path).expect("temporary input CSV should be removed");
 }
+
+#[test]
+fn rejects_empty_translation_keys() {
+    let path = temporary_path("empty-key");
+    fs::write(&path, "key,en\n,Hello\n").expect("input CSV should be written");
+
+    let mut document = LocalizationDocument::new();
+    document.load(&path).expect("document should load");
+
+    assert!(document.validate().is_err());
+
+    fs::remove_file(path).expect("temporary CSV should be removed");
+}
+
+#[test]
+fn rejects_duplicate_translation_keys() {
+    let path = temporary_path("duplicated-key");
+    fs::write(&path, "key,en\nhello,Hello\nhello,Hi\n").expect("input CSV should be written");
+
+    let mut document = LocalizationDocument::new();
+    document.load(&path).expect("document should load");
+
+    assert!(document.validate().is_err());
+
+    fs::remove_file(path).expect("temporary CSV should be removed");
+}
+
+#[test]
+fn rejects_invalid_locale_value_count() {
+    let path = temporary_path("invalid-locale-value-count");
+    fs::write(&path, "key,en,dk\nhello,Hello\n").expect("input CSV should be written");
+
+    let mut document = LocalizationDocument::new();
+
+    assert!(document.load(&path).is_err());
+
+    fs::remove_file(path).expect("temporary CSV should be removed");
+}
