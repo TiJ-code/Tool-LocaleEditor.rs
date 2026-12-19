@@ -1,0 +1,107 @@
+use std::fs;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+use locale_editor::localization::LocalizationDocument;
+
+fn temporary_path(name: &str) -> PathBuf {
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be valid")
+        .as_nanos();
+
+    return std::env::temp_dir().join(format!(
+        "locale-editor-{timestamp}-{name}.csv"
+    ));
+}
+
+fn input_csv(path: &PathBuf) {
+    fs::write(
+        path,
+        "key,en,dk\nhello,Hello,Hej\n"
+    ).expect("input CSV should be written");
+}
+
+#[test]
+fn updating_a_value_marks_document_dirty() {
+    let input_path = temporary_path("input");
+    input_csv(&input_path);
+
+    let mut document = LocalizationDocument::new();
+    document.load(&input_path).expect("document should load");
+
+    document
+        .update_value(0, 1, "Goddag".to_owned())
+        .expect("value should update");
+
+    assert!(document.is_dirty());
+
+    fs::remove_file(input_path).expect("temporary CSV should be removed");
+}
+
+#[test]
+fn saving_clears_dirty_state() {
+    let input_path = temporary_path("input");
+    input_csv(&input_path);
+
+    let mut document = LocalizationDocument::new();
+    document.load(&input_path).expect("document should load");
+    document
+        .update_value(0, 1, "Goddag".to_owned())
+        .expect("value should update");
+
+    document.save().expect("document should save");
+
+    assert!(!document.is_dirty());
+
+    fs::remove_file(input_path).expect("temporary CSV should be removed");
+}
+
+#[test]
+fn save_as_updates_document_path_and_clears_dirty_state() {
+    let input_path = temporary_path("input");
+    let output_path = temporary_path("output");
+    input_csv(&input_path);
+
+    let mut document = LocalizationDocument::new();
+    document.load(&input_path).expect("document should load");
+    document
+        .update_value(0, 1, "Goddag".to_owned())
+        .expect("value should update");
+
+    document
+        .save_as(&output_path)
+        .expect("document should save as");
+
+    assert_eq!(document.path(), Some(output_path.as_path()));
+    assert!(!document.is_dirty());
+
+    fs::remove_file(input_path).expect("temporary input CSV should be removed");
+    fs::remove_file(output_path).expect("temporary output CSV should be removed");
+}
+
+#[test]
+fn saving_without_a_loaded_document_returns_an_error() {
+    let mut document = LocalizationDocument::new();
+
+    assert!(document.save().is_err());
+}
+
+#[test]
+fn saves_and_reloads_edited_values() {
+    let input_path = temporary_path("input");
+    input_csv(&input_path);
+
+    let mut document = LocalizationDocument::new();
+    document.load(&input_path).expect("document should load");
+    document
+        .update_value(0, 1, "Goddag".to_owned())
+        .expect("value should update");
+
+    document.save().expect("document should save");
+
+    let contents = fs::read_to_string(&input_path).expect("saved CSV should be readable");
+
+    assert_eq!(contents, "key,en,dk\nhello,Hello,Goddag\n");
+
+    fs::remove_file(input_path).expect("temporary input CSV should be removed");
+}
