@@ -124,6 +124,8 @@ pub fn run() -> Result<(), slint::PlatformError> {
                     );
 
                     window.set_locale_headers(ModelRc::new(locale_headers));
+                    window.set_has_document(true);
+                    window.set_is_document_dirty(false);
                     window.set_status_message(SharedString::from(format!(
                         "Loaded {}",
                         path.display()
@@ -143,6 +145,74 @@ pub fn run() -> Result<(), slint::PlatformError> {
             }
 
             window.set_loading(false);
+        });
+    }
+
+    {
+        let window_weak = window.as_weak();
+        let document = Rc::clone(&document);
+
+        window.on_save_csv(move || {
+            let window = window_weak
+                .upgrade()
+                .expect("main window was closed before saving a CSV file");
+
+            let save_result = {
+                let mut document = document.borrow_mut();
+                document.save()
+            };
+
+            match save_result {
+                Ok(()) => {
+                    window.set_is_document_dirty(false);
+                    window.set_status_message(SharedString::from("Saved changes"));
+                }
+                Err(error) => {
+                    window.set_status_message(SharedString::from(format!(
+                        "Could not save CSV: {error}"
+                    )));
+                }
+            }
+        });
+    }
+
+    {
+        let window_weak = window.as_weak();
+        let document = Rc::clone(&document);
+
+        window.on_save_csv_as(move || {
+            let window = window_weak
+                .upgrade()
+                .expect("main window was closed before saving a CSV file");
+
+            let Some(path) = FileDialog::new()
+                .add_filter("CSV files", &["csv"])
+                .set_file_name("translations.csv")
+                .save_file()
+            else {
+                return;
+            };
+
+            let save_result = {
+                let mut document = document.borrow_mut();
+                document.save_as(&path)
+            };
+
+            match save_result {
+                Ok(()) => {
+                    window.set_has_document(true);
+                    window.set_is_document_dirty(false);
+                    window.set_status_message(SharedString::from(format!(
+                        "Saved {}",
+                        path.display()
+                    )));
+                }
+                Err(error) => {
+                    window.set_status_message(SharedString::from(format!(
+                        "Could not save CSV: {error}"
+                    )));
+                }
+            }
         });
     }
 
