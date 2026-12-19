@@ -2,16 +2,16 @@ use std::fs;
 use std::path::PathBuf;
 use locale_editor::localization::LocalizationDocument;
 
-fn temporary_csv_path() -> PathBuf {
+fn temporary_csv_path(name: &str) -> PathBuf {
     return std::env::temp_dir().join(format!(
-        "locale-editor-document-{}.csv",
+        "locale-editor-{name}-{}.csv",
         std::process::id()
     ));
 }
 
 #[test]
 fn loads_and_exposes_document_data() {
-    let path = temporary_csv_path();
+    let path = temporary_csv_path("load");
 
     fs::write(
         &path,
@@ -33,7 +33,7 @@ fn loads_and_exposes_document_data() {
 
 #[test]
 fn clear_removes_loaded_document() {
-    let path = temporary_csv_path();
+    let path = temporary_csv_path("clear");
 
     fs::write(
         &path,
@@ -48,5 +48,5 @@ fn clear_removes_loaded_document() {
     assert!(document.path().is_none());
     assert!(document.data().is_none());
 
-    fs::remove_file(temporary_csv_path()).expect("failed to remove test CSV file");
+    fs::remove_file(path).expect("failed to remove test CSV file");
 }
