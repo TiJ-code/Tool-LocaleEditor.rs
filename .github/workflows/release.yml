@@ -59,13 +59,6 @@ jobs:
             --phase="${{ steps.version.outputs.phase }}" \
             --numeric-version="${{ steps.version.outputs.numeric_version }}"
 
-      - name: Archive changelog files
-        run: |
-          "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" \
-            --archive build-tools/changelog-tool.config.xml \
-            --phase="${{ steps.version.outputs.phase }}" \
-            --numeric-version="${{ steps.version.outputs.numeric-version }}"
-
       - name: Archive changelog
         run: |
           "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" \
