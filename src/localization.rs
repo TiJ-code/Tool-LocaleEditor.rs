@@ -1,11 +1,6 @@
 use std::error::Error;
 use std::path::{Path, PathBuf};
-use crate::csv_loader::{
-    load_csv_file,
-    load_csv_file_with_delimiter,
-    CsvDelimiter,
-    LocalizationCsv
-};
+use crate::csv_loader::{load_csv_file, load_csv_file_with_delimiter, CsvDelimiter, LocalizationCsv, save_csv_file};
 
 #[derive(Debug, Default)]
 pub struct LocalizationDocument {
@@ -47,6 +42,37 @@ impl LocalizationDocument {
         self.delimiter = Some(delimiter);
         self.dirty = false;
 
+        return Ok(());
+    }
+    
+    pub fn save(&mut self) -> Result<(), Box<dyn Error>> {
+        let path = self
+            .path
+            .clone()
+            .ok_or("cannot save without a document path")?;
+        
+        let data = self
+            .data
+            .as_ref()
+            .ok_or("cannot save without a loaded document data")?;
+        
+        save_csv_file(path, data)?;
+        self.dirty = false;
+        
+        return Ok(());
+    }
+    
+    pub fn save_as(&mut self, path: &Path) -> Result<(), Box<dyn Error>> {
+        let data = self
+            .data
+            .as_ref()
+            .ok_or("cannot save without a loaded document")?;
+        
+        save_csv_file(path, data)?;
+        
+        self.path = Some(path.to_path_buf());
+        self.dirty = false;
+        
         return Ok(());
     }
 
