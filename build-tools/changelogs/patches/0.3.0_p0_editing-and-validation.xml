@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="app">
+            <category name="add">
+                <entry>editing of translation values directly in the translation table</entry>
+                <entry>saving changes to the current CSV file</entry>
+                <entry>saving CSV files to a new location</entry>
+                <entry>unsaved-change protection before opening another CSV file</entry>
+            </category>
+        </component>
+        <component ref="ui">
+            <category name="add">
+                <entry>editable translation fields with missing-translation highlighting</entry>
+                <entry>Save and Save As actions</entry>
+                <entry>clear status messages for load, save, validation, and edit errors</entry>
+            </category>
+        </component>
+        <component ref="formats">
+            <category name="add">
+                <entry>CSV writing with delimiter preservation</entry>
+                <entry>preservation of translation keys, locale headers, and row order when saving</entry>
+                <entry>CSV escaping for quoted, comma-delimited, semicolon-delimited, and multiline values</entry>
+            </category>
+        </component>
+        <component ref="quality">
+            <category name="add">
+                <entry>validation for empty keys, duplicate keys, empty locale headers, and invalid locale value counts</entry>
+                <entry>typed document errors for loading, editing, validation, and saving</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
