@@ -1,13 +1,23 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use rfd::FileDialog;
+use rfd::{FileDialog, MessageButtons, MessageDialog, MessageDialogResult, MessageLevel};
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 
 use crate::localization::LocalizationDocument;
 use crate::search::{filter_rows, LocalizationFilter};
 
 slint::include_modules!();
+
+fn confirm_discard_changes() -> bool {
+    return MessageDialog::new()
+        .set_level(MessageLevel::Warning)
+        .set_title("Unsaved changes")
+        .set_description("Discard unsaved changes and open another CSV file?")
+        .set_buttons(MessageButtons::YesNo)
+        .show()
+    == MessageDialogResult::Yes;
+}
 
 pub fn run() -> Result<(), slint::PlatformError> {
     let window = MainWindow::new()?;
@@ -101,6 +111,13 @@ pub fn run() -> Result<(), slint::PlatformError> {
             let window = window_weak
                 .upgrade()
                 .expect("main window was closed before opening a CSV file");
+
+            let has_unsaved_changes = document.borrow().is_dirty();
+
+            if has_unsaved_changes && !confirm_discard_changes() {
+                return;
+            }
+
             window.set_loading(true);
 
             let Some(path) = FileDialog::new()

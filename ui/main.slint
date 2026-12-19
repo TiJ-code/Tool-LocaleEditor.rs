@@ -25,6 +25,9 @@ export component MainWindow inherits Window {
     callback save-csv();
     callback save-csv-as();
     callback translation-changed(int, int, string);
+    callback confirm-open-csv();
+    callback discard-open-csv();
+    callback cancel-open-csv();
 
     in-out property <string> status-message: "No CSV file loaded";
     in-out property <[string]> locale-headers: [];
@@ -37,6 +40,7 @@ export component MainWindow inherits Window {
     in-out property <bool> loading: false;
     in-out property <bool> has-document: false;
     in-out property <bool> is-document-dirty: false;
+    in-out property <bool> show-unsaved-diaglog: false;
 
     VerticalLayout {
         padding: 20px;
