@@ -21,6 +21,8 @@ export component MainWindow inherits Window {
     callback open-csv();
     callback search-changed(string);
     callback missing-filter-changed(bool);
+    callback save-csv();
+    callback save-csv-as();
 
     in-out property <string> status-message: "No CSV file loaded";
     in-out property <[string]> locale-headers: [];
@@ -31,6 +33,8 @@ export component MainWindow inherits Window {
     in-out property <bool> has-results: true;
     in-out property <string> filter-status: "";
     in-out property <bool> loading: false;
+    in-out property <bool> has-document: false;
+    in-out property <bool> is-document-dirty: false;
 
     VerticalLayout {
         padding: 20px;
@@ -49,6 +53,18 @@ export component MainWindow inherits Window {
                 clicked => {
                     root.open-csv();
                 }
+            }
+
+            Button {
+                text: "Save";
+                enabled: has-document && is-document-dirty;
+                clicked => { save-csv(); }
+            }
+
+            Button {
+                text: "Save As";
+                enabled: has-document;
+                clicked => { save-csv-as(); }
             }
         }
 
