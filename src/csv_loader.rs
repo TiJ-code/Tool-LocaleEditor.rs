@@ -93,6 +93,30 @@ pub fn load_csv_file_with_delimiter(
     return Ok(LocalizationCsv { key_header, locale_headers, rows, delimiter });
 }
 
+pub fn save_csv_file(
+    path: impl AsRef<Path>,
+    data: &LocalizationCsv
+) -> Result<(), Box<dyn Error>> {
+    let mut writer = csv::WriterBuilder::new()
+        .delimiter(data.delimiter.as_byte())
+        .from_path(path)?;
+
+    let mut headers = Vec::with_capacity(data.locale_headers.len() + 1);
+    headers.push(data.key_header.clone());
+    headers.extend(data.locale_headers.iter().cloned());
+    writer.write_record(headers)?;
+
+    for row in &data.rows {
+        let mut values = Vec::with_capacity(row.values.len() + 1);
+        values.push(row.key.clone());
+        values.extend(row.values.iter().cloned());
+        writer.write_record(values)?;
+    }
+
+    writer.flush()?;
+    return Ok(());
+}
+
 fn detect_delimiter(contents: &str) -> CsvDelimiter {
     let first_line = contents.lines().next().unwrap_or_default();
 
