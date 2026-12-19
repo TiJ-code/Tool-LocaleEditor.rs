@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<patch version="1">
+<changelog version="1">
     <topic name="default">
         <component ref="app">
             <category name="add">
@@ -30,4 +30,4 @@
             </category>
         </component>
     </topic>
-</patch>
+</changelog>
