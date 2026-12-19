@@ -35,6 +35,7 @@ fn loads_headers_and_rows() {
                     values: vec!["Goodbye".to_owned(), "Hej hej".to_owned()],
                 }
             ],
+            delimiter: CsvDelimiter::Comma
         }
     );
 
@@ -68,6 +69,7 @@ fn loads_semicolon_separated_csv() {
                     values: vec!["Goodbye".to_owned(), "Hej hej".to_owned()],
                 }
             ],
+            delimiter: CsvDelimiter::Semicolon,
         }
     );
 
@@ -101,6 +103,7 @@ fn loads_csv_with_explicit_semicolon_delimiter() {
                     values: vec!["Goodbye".to_owned(), "Hej hej".to_owned()],
                 }
             ],
+            delimiter: CsvDelimiter::Semicolon
         }
     );
 

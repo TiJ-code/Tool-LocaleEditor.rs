@@ -1,4 +1,4 @@
-use locale_editor::csv_loader::{LocalizationCsv, LocalizationRow};
+use locale_editor::csv_loader::{CsvDelimiter, LocalizationCsv, LocalizationRow};
 use locale_editor::search::{filter_rows, LocalizationFilter};
 
 fn test_document() -> LocalizationCsv {
@@ -18,7 +18,8 @@ fn test_document() -> LocalizationCsv {
                 key: "settings.title".to_owned(),
                 values: vec!["Settings".to_owned(), "Indstillinger".to_owned()]
             }
-        ]
+        ],
+        delimiter: CsvDelimiter::Comma
     }
 }
 
