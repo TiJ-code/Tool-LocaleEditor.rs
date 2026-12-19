@@ -3,6 +3,14 @@ use std::error::Error;
 use std::path::{Path, PathBuf};
 use crate::csv_loader::{load_csv_file, load_csv_file_with_delimiter, CsvDelimiter, LocalizationCsv, save_csv_file};
 
+#[derive(Debug)]
+pub enum DocumentError {
+    NoDocumentLoaded,
+    NoDocumentPath,
+    Validation(String),
+    IO(String)
+}
+
 #[derive(Debug, Default)]
 pub struct LocalizationDocument {
     path: Option<PathBuf>,
@@ -48,7 +56,7 @@ impl LocalizationDocument {
     
     pub fn save(&mut self) -> Result<(), Box<dyn Error>> {
         self.validate()?;
-        
+
         let path = self
             .path
             .clone()
@@ -67,7 +75,7 @@ impl LocalizationDocument {
     
     pub fn save_as(&mut self, path: &Path) -> Result<(), Box<dyn Error>> {
         self.validate()?;
-        
+
         let data = self
             .data
             .as_ref()
@@ -109,33 +117,33 @@ impl LocalizationDocument {
         
         return Ok(());
     }
-    
+
     pub fn validate(&self) -> Result<(), Box<dyn Error>> {
         let data: &LocalizationCsv = self
             .data
             .as_ref()
             .ok_or("cannot validate without a loaded document")?;
-        
+
         if data.key_header.trim().is_empty() {
             return Err("CSV key header cannot be empty".into());
         }
-        
+
         if data.locale_headers.is_empty() ||
             data.locale_headers.iter().any(|header| header.trim().is_empty()) {
             return Err("CSV locale headers cannot be empty".into());
         }
-        
+
         let mut keys: HashSet<&String> = HashSet::new();
-        
+
         for row in &data.rows {
             if row.key.trim().is_empty() {
                 return Err("CSV contains an empty translation key".into());
             }
-            
+
             if !keys.insert(&row.key) {
                 return Err(format!("CSV contains duplicate translation key: {}", row.key).into());
             }
-            
+
             if row.values.iter().len() != data.locale_headers.len() {
                 return Err(format!(
                     "Translation key '{}' has an invalid number of locale values",
@@ -143,7 +151,7 @@ impl LocalizationDocument {
                 ).into());
             }
         }
-        
+
         return Ok(());
     }
 

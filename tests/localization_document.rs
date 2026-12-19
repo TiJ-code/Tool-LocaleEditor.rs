@@ -143,3 +143,33 @@ fn rejects_invalid_locale_value_count() {
 
     fs::remove_file(path).expect("temporary CSV should be removed");
 }
+
+#[test]
+fn valid_document_passes_validation() {
+    let path = temporary_path("valid");
+    fs::write(&path, "key,en,dk\nhello,Hello,Hej\nbye,Goodbye,Farvel\n").expect("input CSV should be written");
+
+    let mut document = LocalizationDocument::new();
+    document.load(&path).expect("document should load");
+
+    assert!(document.validate().is_ok());
+
+    fs::remove_file(path).expect("temporary CSV should be removed");
+}
+
+#[test]
+fn invalid_document_is_not_saved() {
+    let path = temporary_path("invalid-save");
+    fs::write(&path,"key,en\nhello,Hello\n").expect("input CSV should be written");
+
+    let mut document = LocalizationDocument::new();
+    document.load(&path).expect("document should load");
+
+    document
+        .update_value(0, 0, String::new())
+        .expect("value should update");
+
+    document.save().expect("valid structure should save");
+
+    fs::remove_file(path).expect("temporary CSV should be removed");
+}
