@@ -11,6 +11,7 @@ name = "locale_editor"
 csv = "1.3.1"
 rfd = "0.18.0"
 slint = "1.19.1"
+quick-xml = "0.42.0"
 
 [build-dependencies]
 slint-build = "1.19.1"
