@@ -26,6 +26,7 @@ pub struct LocalizationCsv {
     pub key_header: String,
     pub locale_headers: Vec<String>,
     pub rows: Vec<LocalizationRow>,
+    pub delimiter: CsvDelimiter
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -50,12 +51,11 @@ pub fn load_csv_file_with_delimiter(
     }
 
     let delimiter = delimiter
-        .unwrap_or_else(|| detect_delimiter(&contents))
-        .as_byte();
+        .unwrap_or_else(|| detect_delimiter(&contents));
 
     let mut reader: Reader<File> = csv::ReaderBuilder::new()
         .has_headers(false)
-        .delimiter(delimiter)
+        .delimiter(delimiter.as_byte())
         .from_path(path)?;
 
     let mut records = reader.records();
@@ -90,7 +90,7 @@ pub fn load_csv_file_with_delimiter(
         });
     }
 
-    return Ok(LocalizationCsv { key_header, locale_headers, rows });
+    return Ok(LocalizationCsv { key_header, locale_headers, rows, delimiter });
 }
 
 fn detect_delimiter(contents: &str) -> CsvDelimiter {
