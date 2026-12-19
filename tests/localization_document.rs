@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use locale_editor::localization::LocalizationDocument;
+use locale_editor::localization::{DocumentError, LocalizationDocument};
 
 fn temporary_path(name: &str) -> PathBuf {
     let timestamp = SystemTime::now()
@@ -83,7 +83,10 @@ fn save_as_updates_document_path_and_clears_dirty_state() {
 fn saving_without_a_loaded_document_returns_an_error() {
     let mut document = LocalizationDocument::new();
 
-    assert!(document.save().is_err());
+    assert!(matches!(
+        document.save(),
+        Err(DocumentError::NoDocumentPath)
+    ));
 }
 
 #[test]
@@ -114,7 +117,11 @@ fn rejects_empty_translation_keys() {
     let mut document = LocalizationDocument::new();
     document.load(&path).expect("document should load");
 
-    assert!(document.validate().is_err());
+    assert!(matches!(
+        document.validate(),
+        Err(DocumentError::Validation(message))
+            if message.contains("empty translation key")
+    ));
 
     fs::remove_file(path).expect("temporary CSV should be removed");
 }
@@ -127,7 +134,11 @@ fn rejects_duplicate_translation_keys() {
     let mut document = LocalizationDocument::new();
     document.load(&path).expect("document should load");
 
-    assert!(document.validate().is_err());
+    assert!(matches!(
+        document.validate(),
+        Err(DocumentError::Validation(message))
+            if message.contains("duplicate translation key")
+    ));
 
     fs::remove_file(path).expect("temporary CSV should be removed");
 }
