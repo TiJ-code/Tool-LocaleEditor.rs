@@ -50,7 +50,8 @@ jobs:
       - name: Generate changelog patch
         run: |
           "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" \
-            --cumulate build-tools/changelog-tool.config.xml
+            --cumulate build-tools/changelog-tool.config.xml \
+            --numeric-version="${{ steps.version.outputs.numeric_version }}"
 
       - name: Generate changelog
         run: |
@@ -61,9 +62,9 @@ jobs:
 
       - name: Archive changelog
         run: |
+          test -f "build-tools/changelogs/cumulated/${{ steps.version.outputs.numeric_version }}_cumulated.xml"
           "$RUNNER_TEMP/toolbox-binaries/ChangelogTool" \
             --archive build-tools/changelog-tool.config.xml \
-            --phase="${{ steps.version.outputs.phase }}" \
             --numeric-version="${{ steps.version.outputs.numeric_version }}"
 
       - name: Commit and tag release
