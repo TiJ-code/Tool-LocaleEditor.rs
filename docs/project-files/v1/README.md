@@ -66,19 +66,21 @@ Each option has a `key` and a `value`:
 
 Project File v1 currently uses these options:
 
-| Key            | Description                                   |
-|----------------|-----------------------------------------------|
-| `project.name` | The name of the localisation project.         |
-| `file.format`  | The format of the tracked localisation files. |
+| Key                  | Description                                                          |
+|----------------------|----------------------------------------------------------------------|
+| `project.name`       | The name of the localisation project.                                |
+| `file.format`        | The format of the tracked localisation files.                        |
+| `file.csv.delimiter` | The CSV format delimiter. Possible values are `comma` & `semicolon`. |
 
 Additional options can be added as the project file format grows.
 
 ## Options
 
-| Key            | Description                                   |
-|----------------|-----------------------------------------------|
-| `project.name` | The name of the localisation project.         |
-| `file.format`  | The format of the tracked localisation files. |
+| Key                  | Description                                                          |
+|----------------------|----------------------------------------------------------------------|
+| `project.name`       | The name of the localisation project.                                |
+| `file.format`        | The format of the tracked localisation files.                        |
+| `file.csv.delimiter` | The CSV format delimiter. Possible values are `comma` & `semicolon`. |
 
 Additional options can be added as the project file format grows.
 
