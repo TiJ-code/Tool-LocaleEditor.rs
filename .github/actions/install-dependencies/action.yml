@@ -1,0 +1,32 @@
+name: Install Linux Dependencies
+description: Installs Linux dependencies
+
+inputs:
+  os:
+    description: The operating system this is run from
+    default: Linux
+
+runs:
+  using: composite
+
+  steps:
+    - name: download Linux dependencies
+      if: inputs.os == 'Linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install --no-install-recommends -y \
+          libfontconfig1-dev \
+          libxml2-dev \
+          libx11-dev \
+          libxcb1-dev \
+          libxkbcommon-dev \
+          libwayland-dev
+
+    - name: download Windows dependencies
+      if: inputs.os == 'Windows'
+      shell: pwsh
+      run: |
+        vcpkg install libxml2:x64-windows
+        "VCPKG_ROOT=$env:VCPKG_INSTALLATION_ROOT" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+        "VCPKGRS_DYNAMIC=1" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append

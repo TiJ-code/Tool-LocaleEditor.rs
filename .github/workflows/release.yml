@@ -107,13 +107,10 @@ jobs:
         with:
           ref: ${{ needs.prepare.outputs.tag }}
 
-      - name: Install Linux dependencies
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \
-            libfontconfig1-dev libx11-dev libxcb1-dev \
-            libxkbcommon-dev libwayland-dev
+      - name: Install dependencies
+        uses: ./.github/actions/install-dependencies
+        with:
+          os: ${{ matrix.name }}
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
