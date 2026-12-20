@@ -1,0 +1,288 @@
+use std::fs;
+use std::path::PathBuf;
+use std::time::{SystemTime, UNIX_EPOCH};
+use locale_editor::project::{load_project, LocaleProject, ProjectFile};
+
+fn temporary_path(name: &str) -> PathBuf {
+    let timestamp = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .expect("system clock should be valid")
+        .as_nanos();
+
+    return std::env::temp_dir().join(format!("locale-editor-project-{name}-{timestamp}.lep"));
+}
+
+fn write_project(path: &PathBuf, contents: &str) {
+    fs::write(path, contents).expect("project file should be written");
+}
+
+fn valid_project() -> &'static str {
+    return r#"<?xml version="1.0" encoding="UTF-8"?>
+<project version="1">
+    <files directory="translations">
+        <file path="display.csv"/>
+        <file path="menu.csv"/>
+    </files>
+    <options>
+        <option key="project.name" value="project"/>
+        <option key="file.format" value="csv"/>
+    </options>
+</project>"#;
+}
+
+#[test]
+fn loads_a_valid_project() {
+    let path = temporary_path("valid");
+    write_project(&path, valid_project());
+
+    let project = load_project(&path).expect("project should load");
+
+    assert_eq!(
+        project,
+        LocaleProject {
+            version: 1,
+            files_directory: PathBuf::from("translations"),
+            files: vec![
+                ProjectFile {
+                    path: PathBuf::from("display.csv")
+                },
+                ProjectFile {
+                    path: PathBuf::from("menu.csv")
+                }
+            ],
+            options: [
+                ( "project.name".to_owned(), "project".to_owned() ),
+                ( "file.format".to_owned(), "csv".to_owned() )
+            ].into_iter().collect()
+        }
+    );
+
+    fs::remove_file(&path).expect("project file should be removed");
+}
+
+#[test]
+fn resolves_tracked_files_relative_to_the_project_file() {
+    let path = PathBuf::from("/tmp/example/project.lep");
+
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![
+            ProjectFile {
+                path: PathBuf::from("display.csv")
+            }
+        ],
+        options: Default::default()
+    };
+
+    assert_eq!(
+        project.resolve_file_path(&path, &project.files[0]),
+        PathBuf::from("/tmp/example/translations/display.csv")
+    );
+}
+
+#[test]
+fn rejects_missing_project_version() {
+    let path = temporary_path("missing-version");
+
+    write_project(
+        &path,
+        r#"<project>
+            <files directory="translations"/>
+            <options/>
+        </project>"#
+    );
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("project version is missing"));
+
+    fs::remove_file(&path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_unsupported_project_version() {
+    let path = temporary_path("unsupported-version");
+    write_project(
+        &path,
+        r#"<project version="2">
+            <files directory="translations"/>
+            <options/>
+        </project>"#,
+    );
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("unsupported project version: 2"));
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_missing_files_section() {
+    let path = temporary_path("missing-files");
+    write_project(&path, r#"<project version="1"><options/></project>"#);
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("files section is missing"));
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_missing_files_directory() {
+    let path = temporary_path("missing-directory");
+    write_project(
+        &path,
+        r#"<project version="1">
+            <files/>
+            <options/>
+        </project>"#,
+    );
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("files directory is missing"));
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_missing_file_path() {
+    let path = temporary_path("missing-file-path");
+    write_project(
+        &path,
+        r#"<project version="1">
+            <files directory="translations">
+                <file/>
+            </files>
+            <options/>
+        </project>"#,
+    );
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("file path is missing"));
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_missing_options_section() {
+    let path = temporary_path("missing-options");
+    write_project(
+        &path,
+        r#"<project version="1">
+            <files directory="translations"/>
+        </project>"#,
+    );
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("options section is missing"));
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_missing_option_key() {
+    let path = temporary_path("missing-option-key");
+    write_project(
+        &path,
+        r#"<project version="1">
+            <files directory="translations"/>
+            <options>
+                <option value="csv"/>
+            </options>
+        </project>"#,
+    );
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("option key is missing"));
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_missing_option_value() {
+    let path = temporary_path("missing-option-value");
+    write_project(
+        &path,
+        r#"<project version="1">
+            <files directory="translations"/>
+            <options>
+                <option key="file.format"/>
+            </options>
+        </project>"#,
+    );
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("option value is missing"));
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_malformed_xml() {
+    let path = temporary_path("malformed");
+    write_project(&path, r#"<project version="1"><files>"#);
+
+    assert!(load_project(&path).is_err());
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_an_invalid_root_element() {
+    let path = temporary_path("invalid-root");
+    write_project(
+        &path,
+        r#"<workspace version="1">
+            <files directory="translations"/>
+            <options/>
+        </workspace>"#,
+    );
+
+    let error = load_project(&path).expect_err("project should be rejected");
+
+    assert!(error.to_string().contains("project root element is missing"));
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_file_outside_files_section() {
+    let path = temporary_path("file-outside-section");
+    write_project(
+        &path,
+        r#"<project version="1">
+            <file path="display.csv"/>
+            <files directory="translations"/>
+            <options/>
+        </project>"#,
+    );
+
+    assert!(load_project(&path).is_err());
+
+    fs::remove_file(path).expect("project file should be removed");
+}
+
+#[test]
+fn rejects_option_outside_options_section() {
+    let path = temporary_path("option-outside-section");
+    write_project(
+        &path,
+        r#"<project version="1">
+            <option key="file.format" value="csv"/>
+            <files directory="translations"/>
+            <options/>
+        </project>"#,
+    );
+
+    assert!(load_project(&path).is_err());
+
+    fs::remove_file(path).expect("project file should be removed");
+}
