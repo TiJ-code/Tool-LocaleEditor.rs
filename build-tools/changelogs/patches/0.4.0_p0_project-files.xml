@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="app">
+            <category name="add">
+                <entry>support for Locale Editor project files with the `.lep` extension.</entry>
+            </category>
+        </component>
+        <component ref="core">
+            <category name="add">
+                <entry>project file v1 loading with tracked files, relative paths, and project options.</entry>
+            </category>
+        </component>
+        <component ref="storage">
+            <category name="add">
+                <entry>the embedded Project File v1 XSD schema and XML validation.</entry>
+            </category>
+        </component>
+        <component ref="config">
+            <category name="add">
+                <entry>project-file documentation for the general format and Project File v1.</entry>
+                <entry>shared GitHub Actions dependency installation for Linux and Windows builds.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
