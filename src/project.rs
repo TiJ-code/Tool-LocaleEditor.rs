@@ -351,7 +351,7 @@ pub fn save_project(
     project: &LocaleProject
 ) -> Result<(), Box<dyn Error>> {
     let path: &Path = path.as_ref();
-    let mut writer = Writer::new_with_indent(Cursor::new(Vec::new()), b' ', 4);
+    let mut writer = Writer::new_with_indent(Cursor::new(Vec::new()), ' ', 4);
 
     writer.write_event(Event::Decl(BytesDecl::new(
         "1.0",
