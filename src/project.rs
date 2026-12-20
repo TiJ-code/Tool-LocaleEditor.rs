@@ -142,6 +142,21 @@ impl LocaleProject {
             let data: LocalizationCsv = load_csv_file_with_delimiter(&path, delimiter)
                 .map_err(|error| format!("could not load '{}': {error}", path.display()))?;
 
+            if let Some(expected_key_header) = self.options.get("file.csv.key-header") {
+                if expected_key_header.trim().is_empty() {
+                    return Err("project CSV key header is empty".into());
+                }
+
+                if data.key_header != *expected_key_header {
+                    return Err(format!(
+                        "CSV file '{}' has key header '{}', expected '{}'",
+                        path.display(),
+                        data.key_header,
+                        expected_key_header
+                    ).into());
+                }
+            }
+
             loaded.push(LoadedProjectFile {
                 file,
                 data
