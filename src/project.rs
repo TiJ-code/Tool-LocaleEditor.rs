@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::error::Error;
 use std::path::{Path, PathBuf};
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocaleProject {
     pub version: u32,
     pub files_directory: PathBuf,
@@ -11,6 +12,7 @@ pub struct LocaleProject {
     pub options: HashMap<String, String>,
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectFile {
     pub path: PathBuf,
 }
@@ -44,15 +46,18 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
     let mut root_seen: bool = false;
     let mut files_seen: bool = false;
     let mut options_seen: bool = false;
+    let mut context: Vec<String> = Vec::new();
+    let mut pending_file_path: Option<String> = None;
 
     loop {
         match reader.read_event()? {
             Event::Start(element) if element.name().as_ref() == "project" => {
-                if root_seen {
+                if root_seen || !context.is_empty() {
                     return Err("project contains multiple root elements".into());
                 }
 
                 root_seen = true;
+                context.push("project".to_owned());
 
                 let mut version = None;
 
@@ -74,8 +79,34 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
                 }
             }
 
+            Event::Start(element) if element.name().as_ref() != "project" && !root_seen => {
+                return Err("project root element is missing".into());
+            }
+
             Event::Start(element) if element.name().as_ref() == "files" => {
-                if !root_seen || files_seen {
+                if context.last().map(String::as_str) != Some("project") || files_seen {
+                    return Err("invalid files section".into());
+                }
+
+                files_seen = true;
+                context.push("files".to_owned());
+
+                let mut directory = None;
+
+                for attribute in element.attributes() {
+                    let attribute = attribute?;
+
+                    if attribute.key.as_ref() == "directory" {
+                        directory = Some(attribute.value.into_owned());
+                    }
+                }
+
+                project.files_directory =
+                    PathBuf::from(directory.ok_or("files directory is missing")?);
+            }
+
+            Event::Empty(element) if element.name().as_ref() == "files" => {
+                if context.last().map(String::as_str) != Some("project") || files_seen {
                     return Err("invalid files section".into());
                 }
 
@@ -96,6 +127,10 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
             }
 
             Event::Empty(element) if element.name().as_ref() == "file" => {
+                if context.last().map(String::as_str) != Some("files") {
+                    return Err("file element is outside files section".into());
+                }
+
                 let mut file_path = None;
 
                 for attribute in element.attributes() {
@@ -107,12 +142,48 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
                 }
 
                 project.files.push(ProjectFile {
-                    path: PathBuf::from(file_path.ok_or("file path is missing")?),
+                    path: PathBuf::from(
+                        file_path
+                            .filter(|path| !path.trim().is_empty())
+                            .ok_or("file path is missing")?,
+                    ),
                 });
             }
 
+            Event::Start(element) if element.name().as_ref() == "file" => {
+                if context.last().map(String::as_str) != Some("files") {
+                    return Err("file element is outside files section".into());
+                }
+
+                let mut file_path = None;
+
+                for attribute in element.attributes() {
+                    let attribute = attribute?;
+
+                    if attribute.key.as_ref() == "path" {
+                        file_path = Some(attribute.value.into_owned());
+                    }
+                }
+
+                pending_file_path = Some(
+                    file_path
+                        .filter(|path| !path.trim().is_empty())
+                        .ok_or("file path is missing")?,
+                );
+                context.push("file".to_owned());
+            }
+
             Event::Start(element) if element.name().as_ref() == "options" => {
-                if !root_seen || options_seen {
+                if context.last().map(String::as_str) != Some("project") || options_seen {
+                    return Err("invalid options section".into());
+                }
+
+                options_seen = true;
+                context.push("options".to_owned());
+            }
+
+            Event::Empty(element) if element.name().as_ref() == "options" => {
+                if context.last().map(String::as_str) != Some("project") || options_seen {
                     return Err("invalid options section".into());
                 }
 
@@ -120,6 +191,10 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
             }
 
             Event::Empty(element) if element.name().as_ref() == "option" => {
+                if context.last().map(String::as_str) != Some("options") {
+                    return Err("option element is outside options section".into());
+                }
+
                 let mut key = None;
                 let mut value = None;
 
@@ -138,9 +213,52 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
                 }
 
                 project.options.insert(
-                    key.ok_or("option key is missing")?,
-                    value.ok_or("option value is missing")?,
+                    key.filter(|key| !key.trim().is_empty())
+                        .ok_or("option key is missing")?,
+                    value
+                        .filter(|value| !value.trim().is_empty())
+                        .ok_or("option value is missing")?,
                 );
+            }
+
+            Event::End(element) if element.name().as_ref() == "files" => {
+                if context.pop().as_deref() != Some("files") {
+                    return Err("invalid files section".into());
+                }
+            }
+
+            Event::End(element) if element.name().as_ref() == "file" => {
+                if context.pop().as_deref() != Some("file") {
+                    return Err("invalid file element".into());
+                }
+
+                project.files.push(ProjectFile {
+                    path: PathBuf::from(
+                        pending_file_path
+                            .take()
+                            .ok_or("file path is missing")?,
+                    ),
+                });
+            }
+
+            Event::End(element) if element.name().as_ref() == "options" => {
+                if context.pop().as_deref() != Some("options") {
+                    return Err("invalid options section".into());
+                }
+            }
+
+            Event::End(element) if element.name().as_ref() == "project" => {
+                if context.pop().as_deref() != Some("project") {
+                    return Err("invalid project root".into());
+                }
+            }
+
+            Event::Start(element) | Event::Empty(element) => {
+                return Err(format!(
+                    "unexpected project element: {}",
+                    element.name().as_ref()
+                )
+                .into());
             }
 
             Event::Eof => break,
@@ -158,6 +276,10 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
 
     if !options_seen {
         return Err("options section is missing".into());
+    }
+
+    if !context.is_empty() {
+        return Err("project contains an unclosed section".into());
     }
 
     return Ok(project);
