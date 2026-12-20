@@ -50,7 +50,7 @@ impl LocaleProject {
             .unwrap_or_else(|| Path::new("."))
             .join(&self.files_directory);
         
-        let mut discovered: Vec<ProjectFile> = Vec::new();
+        let mut discovered: Vec<ProjectFile> = self.files.clone();
         
         for entry in fs::read_dir(&directory)? {
             let path: PathBuf = entry?.path();
@@ -73,9 +73,13 @@ impl LocaleProject {
                 .strip_prefix(&directory)?
                 .to_path_buf();
             
-            discovered.push(ProjectFile {
-                path: relative_path
-            });
+            let file = ProjectFile {
+                path: relative_path,
+            };
+
+            if !discovered.iter().any(|tracked| tracked.path == file.path) {
+                discovered.push(file);
+            }
         }
         
         discovered.sort_by(|left, right| left.path.cmp(&right.path));
