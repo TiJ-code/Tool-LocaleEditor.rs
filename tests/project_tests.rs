@@ -1,7 +1,7 @@
+use locale_editor::project::{LocaleProject, ProjectFile, load_project};
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
-use locale_editor::project::{load_project, LocaleProject, ProjectFile};
 
 fn temporary_path(name: &str) -> PathBuf {
     let timestamp = SystemTime::now()
@@ -305,11 +305,14 @@ fn discovers_matching_files_in_the_project_directory() {
         version: 1,
         files_directory: PathBuf::from("translations"),
         files: Vec::new(),
-        options: Default::default()
+        options: [(
+            "file.format".to_owned(),
+            "csv".to_owned()
+            )].into_iter().collect()
     };
 
     let files = project
-        .discover_files(&project_path, "csv")
+        .discover_files(&project_path)
         .expect("matching files should be discovered");
 
     assert_eq!(
@@ -339,7 +342,7 @@ fn discovery_returns_an_error_when_the_project_directory_is_missing() {
         options: Default::default()
     };
 
-    assert!(project.discover_files(&project_path, "csv").is_err());
+    assert!(project.discover_files(&project_path).is_err());
 }
 
 #[test]
@@ -358,11 +361,14 @@ fn discovery_ignores_directories_and_other_extensions() {
         version: 1,
         files_directory: PathBuf::from("translations"),
         files: Vec::new(),
-        options: Default::default()
+        options: [(
+            "file.format".to_owned(),
+            "csv".to_owned()
+        )].into_iter().collect()
     };
 
     let files = project
-        .discover_files(&project_path, "csv")
+        .discover_files(&project_path)
         .expect("directory scan should succeed");
 
     assert_eq!(
@@ -401,11 +407,14 @@ fn discovery_preserves_missing_tracked_files_and_deduplicates_existing_files() {
                 path: PathBuf::from("present.csv"),
             },
         ],
-        options: Default::default(),
+        options: [(
+            "file.format".to_owned(),
+            "csv".to_owned()
+        )].into_iter().collect()
     };
 
     let files = project
-        .discover_files(&project_path, "csv")
+        .discover_files(&project_path)
         .expect("directory scan should succeed");
 
     assert_eq!(
@@ -421,4 +430,45 @@ fn discovery_preserves_missing_tracked_files_and_deduplicates_existing_files() {
     );
 
     fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
+
+#[test]
+fn reads_the_configured_file_extension() {
+    let project = LocaleProject {
+        options: [(
+            "file.format".to_owned(),
+            "csv".to_owned()
+        )].into_iter().collect(),
+        ..LocaleProject::new()
+    };
+
+    assert_eq!(project.file_format().expect("extension should load"), "csv");
+}
+
+#[test]
+fn rejects_a_missing_file_extension_option() {
+    let project = LocaleProject::new();
+
+    let error = project
+        .file_format()
+        .expect_err("missing extension should fail");
+
+    assert!(error.to_string().contains("project option 'file.format' is missing"));
+}
+
+#[test]
+fn rejects_an_empty_file_extension_option() {
+    let project = LocaleProject {
+        options: [(
+            "file.format".to_owned(),
+            " ".to_owned()
+            )].into_iter().collect(),
+        ..LocaleProject::new()
+    };
+
+    let error = project
+        .file_format()
+        .expect_err("empty extension should be rejected");
+
+    assert!(error.to_string().contains("project option 'file.format' is empty"));
 }

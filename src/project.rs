@@ -43,8 +43,9 @@ impl LocaleProject {
     pub fn discover_files(
         &self,
         project_path: &Path,
-        extension: &str
     ) -> Result<Vec<ProjectFile>, Box<dyn Error>> {
+        let extension = self.file_format()?;
+
         let directory: PathBuf = project_path
             .parent()
             .unwrap_or_else(|| Path::new("."))
@@ -85,6 +86,19 @@ impl LocaleProject {
         discovered.sort_by(|left, right| left.path.cmp(&right.path));
         
         return Ok(discovered);
+    }
+
+    pub fn file_format(&self) -> Result<&str, Box<dyn Error>> {
+        let extension = self
+            .options
+            .get("file.format")
+            .ok_or("project option 'file.format' is missing")?;
+
+        if extension.trim().is_empty() {
+            return Err("project option 'file.format' is empty")?;
+        }
+
+        return Ok(extension.as_str());
     }
 }
 
