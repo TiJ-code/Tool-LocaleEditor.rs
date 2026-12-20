@@ -4,6 +4,8 @@ use std::collections::HashMap;
 use std::error::Error;
 use std::path::{Path, PathBuf};
 
+pub const PROJECT_V1_XSD: &str = include_str!("../resources/project/v1/project.xsd");
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LocaleProject {
     pub version: u32,
