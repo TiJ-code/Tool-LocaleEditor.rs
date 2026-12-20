@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<patch version="1">
+    <topic name="default">
+        <component ref="core">
+            <category name="add">
+                <entry>project-file discovery for matching localisation files, including tracked-file preservation and duplicate prevention.</entry>
+                <entry>loading of tracked and discovered CSV files using project-configured format and delimiter settings.</entry>
+                <entry>optional CSV key-header validation through the `file.csv.key-header` project option.</entry>
+                <entry>saving project files with deterministic XML output and project option preservation.</entry>
+            </category>
+        </component>
+    </topic>
+</patch>
