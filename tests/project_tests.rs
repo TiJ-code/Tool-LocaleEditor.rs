@@ -1,4 +1,4 @@
-use locale_editor::project::{load_project, LoadedProjectFile, LocaleProject, ProjectFile};
+use locale_editor::project::{load_project, LoadedProjectFile, LocaleProject, ProjectFile, save_project};
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -560,4 +560,34 @@ fn rejects_invalid_existing_project_files() {
     assert!(error.to_string().contains("broken.csv"));
 
     fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
+
+#[test]
+fn saves_and_reloads_a_project() {
+    let path = temporary_path("save-round-trip");
+    
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![
+            ProjectFile {
+                path: PathBuf::from("menu.csv")
+            },
+            ProjectFile {
+                path: PathBuf::from("display.csv")
+            }
+        ],
+        options: [
+            ("file.csv.delimiter".to_owned(), "semicolon".to_owned()),
+            ("file.format".to_owned(), "csv".to_owned())
+        ].into_iter().collect()
+    };
+    
+    save_project(&path, &project).expect("project should save");
+    
+    let loaded: LocaleProject = load_project(&path).expect("saved project should reload");
+    
+    assert_eq!(loaded, project);
+    
+    fs::remove_file(path).expect("temporary project file should be removed");
 }
