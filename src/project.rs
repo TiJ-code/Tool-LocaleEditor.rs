@@ -3,6 +3,8 @@ use quick_xml::events::Event;
 use std::collections::HashMap;
 use std::error::Error;
 use std::path::{Path, PathBuf};
+use libxml::parser::Parser;
+use libxml::schemas::{SchemaParserContext, SchemaValidationContext};
 
 pub const PROJECT_V1_XSD: &str = include_str!("../resources/project/v1/project.xsd");
 
@@ -41,6 +43,9 @@ impl LocaleProject {
 pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Error>> {
     let path: &Path = path.as_ref();
     let contents: String = std::fs::read_to_string(path)?;
+
+    validate_project_xml(&contents)?;
+
     let mut reader: Reader<&[u8]> = Reader::from_str(&contents);
     reader.config_mut().trim_text(true);
 
@@ -54,149 +59,83 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
     loop {
         match reader.read_event()? {
             Event::Start(element) if element.name().as_ref() == "project" => {
-                if root_seen || !context.is_empty() {
-                    return Err("project contains multiple root elements".into());
-                }
-
                 root_seen = true;
                 context.push("project".to_owned());
-
-                let mut version = None;
 
                 for attribute in element.attributes() {
                     let attribute = attribute?;
 
                     match attribute.key.as_ref() {
                         "version" => {
-                            version = Some(attribute.value.parse::<u32>()?);
+                            project.version = attribute.value.parse::<u32>()?;
                         }
                         _ => {}
                     }
                 }
-
-                project.version = version.ok_or("project version is missing")?;
 
                 if project.version != 1 {
                     return Err(format!("unsupported project version: {}", project.version).into());
                 }
             }
 
-            Event::Start(element) if element.name().as_ref() != "project" && !root_seen => {
-                return Err("project root element is missing".into());
-            }
-
             Event::Start(element) if element.name().as_ref() == "files" => {
-                if context.last().map(String::as_str) != Some("project") || files_seen {
-                    return Err("invalid files section".into());
-                }
-
                 files_seen = true;
                 context.push("files".to_owned());
 
-                let mut directory = None;
-
                 for attribute in element.attributes() {
                     let attribute = attribute?;
 
                     if attribute.key.as_ref() == "directory" {
-                        directory = Some(attribute.value.into_owned());
+                        project.files_directory = PathBuf::from(attribute.value.into_owned());
                     }
                 }
-
-                project.files_directory =
-                    PathBuf::from(directory.ok_or("files directory is missing")?);
             }
 
             Event::Empty(element) if element.name().as_ref() == "files" => {
-                if context.last().map(String::as_str) != Some("project") || files_seen {
-                    return Err("invalid files section".into());
-                }
-
                 files_seen = true;
-
-                let mut directory = None;
 
                 for attribute in element.attributes() {
                     let attribute = attribute?;
 
                     if attribute.key.as_ref() == "directory" {
-                        directory = Some(attribute.value.into_owned());
+                        project.files_directory = PathBuf::from(attribute.value.into_owned());
                     }
                 }
-
-                project.files_directory =
-                    PathBuf::from(directory.ok_or("files directory is missing")?);
             }
 
             Event::Empty(element) if element.name().as_ref() == "file" => {
-                if context.last().map(String::as_str) != Some("files") {
-                    return Err("file element is outside files section".into());
-                }
-
-                let mut file_path = None;
-
                 for attribute in element.attributes() {
                     let attribute = attribute?;
 
                     if attribute.key.as_ref() == "path" {
-                        file_path = Some(attribute.value.into_owned());
+                        project.files.push(ProjectFile {
+                            path: PathBuf::from(attribute.value.into_owned()),
+                        });
                     }
                 }
-
-                project.files.push(ProjectFile {
-                    path: PathBuf::from(
-                        file_path
-                            .filter(|path| !path.trim().is_empty())
-                            .ok_or("file path is missing")?,
-                    ),
-                });
             }
 
             Event::Start(element) if element.name().as_ref() == "file" => {
-                if context.last().map(String::as_str) != Some("files") {
-                    return Err("file element is outside files section".into());
-                }
-
-                let mut file_path = None;
-
                 for attribute in element.attributes() {
                     let attribute = attribute?;
 
                     if attribute.key.as_ref() == "path" {
-                        file_path = Some(attribute.value.into_owned());
+                        pending_file_path = Some(attribute.value.into_owned());
                     }
                 }
-
-                pending_file_path = Some(
-                    file_path
-                        .filter(|path| !path.trim().is_empty())
-                        .ok_or("file path is missing")?,
-                );
                 context.push("file".to_owned());
             }
 
             Event::Start(element) if element.name().as_ref() == "options" => {
-                if context.last().map(String::as_str) != Some("project") || options_seen {
-                    return Err("invalid options section".into());
-                }
-
                 options_seen = true;
                 context.push("options".to_owned());
             }
 
             Event::Empty(element) if element.name().as_ref() == "options" => {
-                if context.last().map(String::as_str) != Some("project") || options_seen {
-                    return Err("invalid options section".into());
-                }
-
                 options_seen = true;
             }
 
             Event::Empty(element) if element.name().as_ref() == "option" => {
-                if context.last().map(String::as_str) != Some("options") {
-                    return Err("option element is outside options section".into());
-                }
-
                 let mut key = None;
                 let mut value = None;
 
@@ -215,11 +154,8 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
                 }
 
                 project.options.insert(
-                    key.filter(|key| !key.trim().is_empty())
-                        .ok_or("option key is missing")?,
-                    value
-                        .filter(|value| !value.trim().is_empty())
-                        .ok_or("option value is missing")?,
+                    key.ok_or("option key is missing")?,
+                    value.ok_or("option value is missing")?,
                 );
             }
 
@@ -280,9 +216,52 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
         return Err("options section is missing".into());
     }
 
-    if !context.is_empty() {
-        return Err("project contains an unclosed section".into());
-    }
-
     return Ok(project);
+}
+
+fn validate_project_xml(contents: &str) -> Result<(), Box<dyn Error>> {
+    let parser = Parser::default();
+    let document = parser.parse_string(contents)?;
+
+    let mut schema_parser = SchemaParserContext::try_from_buffer(PROJECT_V1_XSD.as_bytes())
+        .map_err(|errors| format!("could not parse embedded project schema: {errors:?}"))?;
+
+    let mut validation_context = SchemaValidationContext::from_parser(&mut schema_parser)
+            .map_err(|errors| format!("could not create XSD validation context: {errors:?}"))?;
+
+    validation_context
+        .validate_document(&document)
+        .map_err(|errors| map_schema_errors(&errors))?;
+
+    Ok(())
+}
+
+fn map_schema_errors(errors: &[libxml::error::StructuredError]) -> Box<dyn Error> {
+    let message = errors
+        .iter()
+        .map(|error| format!("{error:?}"))
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    let mapped = if message.contains("attribute 'version' is required") {
+        "project version is missing"
+    } else if message.contains("attribute 'directory' is required") {
+        "files directory is missing"
+    } else if message.contains("attribute 'path' is required") {
+        "file path is missing"
+    } else if message.contains("attribute 'key' is required") {
+        "option key is missing"
+    } else if message.contains("attribute 'value' is required") {
+        "option value is missing"
+    } else if message.contains("No matching global declaration") {
+        "project root element is missing"
+    } else if message.contains("Expected is ( files )") {
+        "files section is missing"
+    } else if message.contains("Expected is ( options )") {
+        "options section is missing"
+    } else {
+        return format!("project XML does not match its schema: {message}").into();
+    };
+
+    mapped.into()
 }
