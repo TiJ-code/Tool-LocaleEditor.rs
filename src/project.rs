@@ -1,8 +1,9 @@
-use quick_xml::Reader;
-use quick_xml::events::Event;
+use quick_xml::{Reader, Writer};
+use quick_xml::events::{BytesDecl, BytesEnd, BytesStart, Event};
 use std::collections::HashMap;
 use std::error::Error;
 use std::fs;
+use std::io::Cursor;
 use std::path::{Path, PathBuf};
 use libxml::parser::Parser;
 use libxml::schemas::{SchemaParserContext, SchemaValidationContext};
@@ -328,6 +329,61 @@ pub fn load_project(path: impl AsRef<Path>) -> Result<LocaleProject, Box<dyn Err
     }
 
     return Ok(project);
+}
+
+pub fn save_project(
+    path: impl AsRef<Path>,
+    project: &LocaleProject
+) -> Result<(), Box<dyn Error>> {
+    let path: &Path = path.as_ref();
+    let mut writer = Writer::new_with_indent(Cursor::new(Vec::new()), b' ', 4);
+
+    writer.write_event(Event::Decl(BytesDecl::new(
+        "1.0",
+        Some("utf-8"),
+        None
+    )))?;
+
+    let version: String = project.version.to_string();
+
+    let mut project_element = BytesStart::new("project");
+    project_element.push_attribute(("version", version.as_str()));
+    writer.write_event(Event::Start(project_element))?;
+
+    let directory = project.files_directory.to_string_lossy();
+    let mut files_element = BytesStart::new("files");
+    files_element.push_attribute(("directory", directory.as_ref()));
+    writer.write_event(Event::Start(files_element))?;
+
+    for file in &project.files {
+        let file_path = file.path.to_string_lossy();
+
+        let mut file_element = BytesStart::new("file");
+        file_element.push_attribute(("path", file_path.as_ref()));
+        writer.write_event(Event::Empty(file_element))?;
+    }
+
+    writer.write_event(Event::End(BytesEnd::new("files")))?;
+
+    writer.write_event(Event::Start(BytesStart::new("options")))?;
+
+    let mut options: Vec<(&String, &String)> = project.options.iter().collect();
+    options.sort_by(|left, right| left.0.cmp(right.0));
+
+    for (key, value) in options {
+        let mut option_element = BytesStart::new("option");
+        option_element.push_attribute(("key", key.as_str()));
+        option_element.push_attribute(("value", value.as_str()));
+        writer.write_event(Event::Empty(option_element))?;
+    }
+
+    writer.write_event(Event::End(BytesEnd::new("options")))?;
+    writer.write_event(Event::End(BytesEnd::new("project")))?;
+
+    let contents = writer.into_inner().into_inner();
+    std::fs::write(path, contents)?;
+
+    return Ok(());
 }
 
 fn validate_project_xml(contents: &str) -> Result<(), Box<dyn Error>> {
