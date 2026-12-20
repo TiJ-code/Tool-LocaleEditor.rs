@@ -379,3 +379,46 @@ fn discovery_ignores_directories_and_other_extensions() {
 
     fs::remove_dir_all(root).expect("temporary directory should be removed");
 }
+
+#[test]
+fn discovery_preserves_missing_tracked_files_and_deduplicates_existing_files() {
+    let root = temporary_path("discovery-tracked");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+    fs::write(translations.join("present.csv"), "key,en\nkey,value\n")
+        .expect("CSV file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![
+            ProjectFile {
+                path: PathBuf::from("missing.csv"),
+            },
+            ProjectFile {
+                path: PathBuf::from("present.csv"),
+            },
+        ],
+        options: Default::default(),
+    };
+
+    let files = project
+        .discover_files(&project_path, "csv")
+        .expect("directory scan should succeed");
+
+    assert_eq!(
+        files,
+        vec![
+            ProjectFile {
+                path: PathBuf::from("missing.csv"),
+            },
+            ProjectFile {
+                path: PathBuf::from("present.csv"),
+            },
+        ]
+    );
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
