@@ -565,7 +565,7 @@ fn rejects_invalid_existing_project_files() {
 #[test]
 fn saves_and_reloads_a_project() {
     let path = temporary_path("save-round-trip");
-    
+
     let project = LocaleProject {
         version: 1,
         files_directory: PathBuf::from("translations"),
@@ -582,12 +582,151 @@ fn saves_and_reloads_a_project() {
             ("file.format".to_owned(), "csv".to_owned())
         ].into_iter().collect()
     };
-    
+
     save_project(&path, &project).expect("project should save");
-    
+
     let loaded: LocaleProject = load_project(&path).expect("saved project should reload");
-    
+
     assert_eq!(loaded, project);
-    
+
     fs::remove_file(path).expect("temporary project file should be removed");
+}
+
+#[test]
+fn accepts_csv_files_with_the_configured_key_header() {
+    let root = temporary_path("key-header-valid");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+
+    fs::write(translations.join("menu.csv"), "translation_key,en\nmenu.file,File\n")
+        .expect("CSV file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![ProjectFile {
+            path: PathBuf::from("menu.csv")
+        }],
+        options: [
+            ("file.format".to_owned(), "csv".to_owned()),
+            (
+                "file.csv.key-header".to_owned(),
+                "translation_key".to_owned()
+            )
+        ].into_iter().collect()
+    };
+
+    let files = project
+        .load_files(&project_path)
+        .expect("matching key header should be accepted");
+
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].data.key_header, "translation_key");
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
+
+#[test]
+fn rejects_csv_files_with_an_unexpected_key_header() {
+    let root = temporary_path("key-header-invalid");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+
+    fs::write(translations.join("menu.csv"), "key,en\nmenu.file,File\n")
+        .expect("CSV file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![ProjectFile {
+            path: PathBuf::from("menu.csv")
+        }],
+        options: [
+            ("file.format".to_owned(), "csv".to_owned()),
+            (
+                "file.csv.key-header".to_owned(),
+                "translation_key".to_owned()
+            )
+        ].into_iter().collect()
+    };
+
+    let error = project
+        .load_files(&project_path)
+        .expect_err("unexpected key header should be rejected");
+
+    let message = error.to_string();
+
+    assert!(message.contains("menu.csv"));
+    assert!(message.contains("key"));
+    assert!(message.contains("translation_key"));
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
+
+#[test]
+fn accepts_any_csv_key_header_when_the_option_is_absent() {
+    let root = temporary_path("key-header-default");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+
+    fs::write(translations.join("menu.csv"), "tkey,en\nmenu.file,File\n")
+        .expect("CSV file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![ProjectFile {
+            path: PathBuf::from("menu.csv")
+        }],
+        options: [(
+            "file.format".to_owned(),
+            "csv".to_owned()
+        )].into_iter().collect()
+    };
+
+    let files = project
+        .load_files(&project_path)
+        .expect("custom key header should be accepted by default");
+
+    assert_eq!(files[0].data.key_header, "tkey");
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
+
+#[test]
+fn rejects_an_empty_configured_csv_key_header() {
+    let root = temporary_path("key-header-empty");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+
+    fs::write(translations.join("menu.csv"), "key,en\nmenu.file,File\n")
+        .expect("CSV file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![ProjectFile {
+            path: PathBuf::from("menu.csv")
+        }],
+        options: [
+            ("file.format".to_owned(), "csv".to_owned()),
+            ("file.csv.key-header".to_owned(), " ".to_owned())
+        ].into_iter().collect()
+    };
+
+    let error = project
+        .load_files(&project_path)
+        .expect_err("empty key header should be rejected");
+
+    assert!(error.to_string().contains("project CSV key header is empty"));
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
 }
