@@ -2,6 +2,7 @@ use quick_xml::Reader;
 use quick_xml::events::Event;
 use std::collections::HashMap;
 use std::error::Error;
+use std::fs;
 use std::path::{Path, PathBuf};
 use libxml::parser::Parser;
 use libxml::schemas::{SchemaParserContext, SchemaValidationContext};
@@ -37,6 +38,49 @@ impl LocaleProject {
             .unwrap_or_else(|| Path::new("."))
             .join(&self.files_directory)
             .join(&file.path);
+    }
+    
+    pub fn discover_files(
+        &self,
+        project_path: &Path,
+        extension: &str
+    ) -> Result<Vec<ProjectFile>, Box<dyn Error>> {
+        let directory: PathBuf = project_path
+            .parent()
+            .unwrap_or_else(|| Path::new("."))
+            .join(&self.files_directory);
+        
+        let mut discovered: Vec<ProjectFile> = Vec::new();
+        
+        for entry in fs::read_dir(&directory)? {
+            let path: PathBuf = entry?.path();
+            
+            if !path.is_file() {
+                continue;
+            }
+            
+            let extension_matches: bool = path
+                .extension()
+                .and_then(|value| value.to_str())
+                .map(|value| value.eq_ignore_ascii_case(extension))
+                .unwrap_or(false);
+
+            if !extension_matches {
+                continue;
+            }
+            
+            let relative_path: PathBuf = path
+                .strip_prefix(&directory)?
+                .to_path_buf();
+            
+            discovered.push(ProjectFile {
+                path: relative_path
+            });
+        }
+        
+        discovered.sort_by(|left, right| left.path.cmp(&right.path));
+        
+        return Ok(discovered);
     }
 }
 

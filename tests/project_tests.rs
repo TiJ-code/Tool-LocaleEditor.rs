@@ -286,3 +286,96 @@ fn rejects_option_outside_options_section() {
 
     fs::remove_file(path).expect("project file should be removed");
 }
+
+#[test]
+fn discovers_matching_files_in_the_project_directory() {
+    let root = temporary_path("discovery");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+    fs::write(translations.join("menu.csv"), "key,en\nmenu.file,File\n")
+        .expect("CSV file should be written");
+    fs::write(translations.join("display.csv"), "key,en\nwindow.title,Title\n")
+        .expect("CSV file should be written");
+    fs::write(translations.join("notes.txt"), "not a locale file")
+        .expect("text file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: Vec::new(),
+        options: Default::default()
+    };
+
+    let files = project
+        .discover_files(&project_path, "csv")
+        .expect("matching files should be discovered");
+
+    assert_eq!(
+        files,
+        vec![
+            ProjectFile {
+                path: PathBuf::from("display.csv"),
+            },
+            ProjectFile {
+                path: PathBuf::from("menu.csv"),
+            }
+        ]
+    );
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
+
+#[test]
+fn discovery_returns_an_error_when_the_project_directory_is_missing() {
+    let root = temporary_path("discovery-missing");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: Vec::new(),
+        options: Default::default()
+    };
+
+    assert!(project.discover_files(&project_path, "csv").is_err());
+}
+
+#[test]
+fn discovery_ignores_directories_and_other_extensions() {
+    let root = temporary_path("discovery-filter");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+    fs::write(translations.join("valid.csv"), "key,en\nkey,value\n")
+        .expect("CSV file should be written");
+    fs::write(translations.join("ignored.CSV"), "key,en\nkey,value\n")
+        .expect("uppercase extension file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: Vec::new(),
+        options: Default::default()
+    };
+
+    let files = project
+        .discover_files(&project_path, "csv")
+        .expect("directory scan should succeed");
+
+    assert_eq!(
+        files,
+        vec![
+            ProjectFile {
+                path: PathBuf::from("ignored.CSV"),
+            },
+            ProjectFile {
+                path: PathBuf::from("valid.csv"),
+            }
+        ]
+    );
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
