@@ -6,6 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use libxml::parser::Parser;
 use libxml::schemas::{SchemaParserContext, SchemaValidationContext};
+use crate::csv_loader::{load_csv_file_with_delimiter, CsvDelimiter, LocalizationCsv};
 
 pub const PROJECT_V1_XSD: &str = include_str!("../resources/project/v1/project.xsd");
 
@@ -20,6 +21,12 @@ pub struct LocaleProject {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectFile {
     pub path: PathBuf,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+pub struct LoadedProjectFile {
+    pub file: ProjectFile,
+    pub data: LocalizationCsv
 }
 
 impl LocaleProject {
@@ -99,6 +106,48 @@ impl LocaleProject {
         }
 
         return Ok(extension.as_str());
+    }
+
+    pub fn load_files(
+        &self,
+        project_path: &Path,
+    ) -> Result<Vec<LoadedProjectFile>, Box<dyn Error>> {
+        let format: &str = self.file_format()?;
+
+        if !format.eq_ignore_ascii_case("csv") {
+            return Err(format!("unsupported project file format: {format}").into());
+        }
+
+        let delimiter: Option<CsvDelimiter> = self
+            .options
+            .get("file.csv.delimiter")
+            .map(|value| match value.to_ascii_lowercase().as_str() {
+                "comma" => Ok::<CsvDelimiter, Box<dyn Error>>(CsvDelimiter::Comma),
+                "semicolon" => Ok::<CsvDelimiter, Box<dyn Error>>(CsvDelimiter::Semicolon),
+                _ => Err(format!("unsupported project file delimiter: {value}").into())
+            })
+            .transpose()?;
+
+        let files: Vec<ProjectFile> = self.discover_files(project_path)?;
+        let mut loaded: Vec<LoadedProjectFile> = Vec::new();
+
+        for file in files {
+            let path: PathBuf = self.resolve_file_path(project_path, &file);
+
+            if !path.is_file() {
+                continue;
+            }
+
+            let data: LocalizationCsv = load_csv_file_with_delimiter(&path, delimiter)
+                .map_err(|error| format!("could not load '{}': {error}", path.display()))?;
+
+            loaded.push(LoadedProjectFile {
+                file,
+                data
+            });
+        }
+
+        return Ok(loaded);
     }
 }
 

@@ -1,7 +1,8 @@
-use locale_editor::project::{LocaleProject, ProjectFile, load_project};
+use locale_editor::project::{load_project, LoadedProjectFile, LocaleProject, ProjectFile};
 use std::fs;
 use std::path::PathBuf;
 use std::time::{SystemTime, UNIX_EPOCH};
+use locale_editor::csv_loader::{CsvDelimiter, LocalizationCsv, LocalizationRow};
 
 fn temporary_path(name: &str) -> PathBuf {
     let timestamp = SystemTime::now()
@@ -471,4 +472,92 @@ fn rejects_an_empty_file_extension_option() {
         .expect_err("empty extension should be rejected");
 
     assert!(error.to_string().contains("project option 'file.format' is empty"));
+}
+
+#[test]
+fn loads_existing_project_files() {
+    let root = temporary_path("load-files");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+    fs::write(
+        translations.join("menu.csv"),
+        "key,en\nmenu.file,File\n"
+    ).expect("CSV file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![
+            ProjectFile {
+                path: PathBuf::from("menu.csv")
+            },
+            ProjectFile {
+                path: PathBuf::from("missing.csv")
+            }
+        ],
+        options: [
+            ("file.format".to_owned(), "csv".to_owned()),
+            ("file.csv.delimiter".to_owned(), "comma".to_owned())
+        ].into_iter().collect()
+    };
+
+    let files = project
+        .load_files(&project_path)
+        .expect("existing project files should load");
+
+    assert_eq!(
+        files,
+        vec![
+            LoadedProjectFile {
+                file: ProjectFile {
+                    path: PathBuf::from("menu.csv")
+                },
+                data: LocalizationCsv {
+                    key_header: "key".to_owned(),
+                    locale_headers: vec!["en".to_owned()],
+                    rows: vec![LocalizationRow {
+                        key: "menu.file".to_owned(),
+                        values: vec!["File".to_owned()]
+                    }],
+                    delimiter: CsvDelimiter::Comma
+                }
+            }
+        ]
+    );
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
+}
+
+#[test]
+fn rejects_invalid_existing_project_files() {
+    let root = temporary_path("load-invalid");
+    let translations = root.join("translations");
+
+    fs::create_dir_all(&translations).expect("translation directory should be created");
+    fs::write(translations.join("broken.csv"), "key,en\ninvalid")
+        .expect("invalid CSV file should be written");
+
+    let project_path = root.join("project.lep");
+    let project = LocaleProject {
+        version: 1,
+        files_directory: PathBuf::from("translations"),
+        files: vec![ProjectFile {
+            path: PathBuf::from("broken.csv"),
+        }],
+        options: [
+            ("file.format".to_owned(), "csv".to_owned()),
+            ("file.csv.delimiter".to_owned(), "comma".to_owned()),
+        ].into_iter().collect(),
+    };
+
+    let error = project
+        .load_files(&project_path)
+        .expect_err("invalid CSV should be rejected");
+
+    assert!(error.to_string().contains("could not load"));
+    assert!(error.to_string().contains("broken.csv"));
+
+    fs::remove_dir_all(root).expect("temporary directory should be removed");
 }
